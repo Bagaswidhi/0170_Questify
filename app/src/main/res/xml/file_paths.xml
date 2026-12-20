@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Hanya ekspos sub-folder modul/ di dalam context.filesDir agar data lain tetap privat -->
+    <files-path
+        name="modul_pdf"
+        path="modul/" />
+</paths>

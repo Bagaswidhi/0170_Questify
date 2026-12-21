@@ -1,3 +1,51 @@
 <resources>
     <string name="app_name">Questify</string>
+
+    <!-- Judul Destinasi -->
+    <string name="title_login">Masuk ke Questify</string>
+    <string name="title_home_admin">Dasbor Tata Usaha</string>
+    <string name="title_home_dosen">Dasbor Dosen</string>
+    <string name="title_home_mahasiswa">Dasbor Mahasiswa</string>
+
+    <!-- Halaman Login -->
+    <string name="login_subtitle">LMS Praktikum Implementasi Basis Data</string>
+    <string name="login_card_title">Masuk Akun</string>
+    <string name="login_card_desc">Gunakan email dan kata sandi yang terdaftar di sistem.</string>
+    <string name="label_email">Email</string>
+    <string name="placeholder_email">nama@questify.ac.id</string>
+    <string name="label_password">Kata Sandi</string>
+    <string name="placeholder_password">Masukkan kata sandi</string>
+    <string name="action_login">Masuk</string>
+    <string name="login_loading">Memverifikasi...</string>
+    <string name="login_admin_notice">Belum punya akun? Akun dikelola terpusat oleh Tata Usaha (Admin).</string>
+
+    <!-- Validasi Form Login -->
+    <string name="error_email_empty">Email wajib diisi.</string>
+    <string name="error_email_invalid">Format email tidak valid.</string>
+    <string name="error_password_empty">Kata sandi wajib diisi.</string>
+
+    <!-- Content Description -->
+    <string name="cd_app_logo">Logo Questify</string>
+    <string name="cd_email_icon">Ikon email</string>
+    <string name="cd_password_icon">Ikon kata sandi</string>
+    <string name="cd_toggle_password">Tampilkan atau sembunyikan kata sandi</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_logout">Keluar dari akun</string>
+    <string name="cd_error_icon">Ikon kesalahan</string>
+
+    <!-- Sesi & Logout -->
+    <string name="session_loading">Memeriksa sesi pengguna...</string>
+    <string name="action_logout">Keluar</string>
+    <string name="action_cancel">Batal</string>
+    <string name="dialog_logout_title">Konfirmasi Keluar</string>
+    <string name="dialog_logout_message">Anda akan keluar dari sesi aktif pada perangkat ini. Lanjutkan?</string>
+
+    <!-- Peran & Dasbor Sementara (Akan diganti di Fase 4 & 5) -->
+    <string name="role_admin">ADMIN / TU</string>
+    <string name="role_dosen">DOSEN</string>
+    <string name="role_mahasiswa">MAHASISWA</string>
+    <string name="welcome_greeting">Selamat datang,</string>
+    <string name="placeholder_home_admin_desc">Modul manajemen pengguna terpusat (CRUDS Admin) siap dibangun pada Fase 4.</string>
+    <string name="placeholder_home_dosen_desc">Modul pengelolaan materi PDF, challenge, dan analitik kelas siap dibangun pada Fase 4–5.</string>
+    <string name="placeholder_home_mahasiswa_desc">Modul unduh PDF luring, pengerjaan challenge, dan riwayat nilai siap dibangun pada Fase 5.</string>
 </resources>

@@ -56,3 +56,14 @@ data class ProfilPengguna(
     val profileId: Int
         get() = idTu ?: idDosen ?: idMhs ?: 0
 }
+
+/** UI State untuk form Login */
+data class DetailLogin(
+    val email: String = "",
+    val password: String = ""
+)
+
+data class UIStateLogin(
+    val detailLogin: DetailLogin = DetailLogin(),
+    val isEntryValid: Boolean = false
+)

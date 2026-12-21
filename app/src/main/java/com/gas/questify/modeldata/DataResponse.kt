@@ -58,3 +58,24 @@ object FlexibleDoubleSerializer : KSerializer<Double> {
         encoder.encodeDouble(value)
     }
 }
+
+/**
+ * Menangani BIGINT PostgreSQL seperti ukuran_file (String "245760") maupun Number.
+ */
+object FlexibleLongSerializer : KSerializer<Long> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("FlexibleLong", PrimitiveKind.LONG)
+
+    override fun deserialize(decoder: Decoder): Long {
+        return if (decoder is JsonDecoder) {
+            val element = decoder.decodeJsonElement()
+            if (element is JsonPrimitive) element.content.toLongOrNull() ?: 0L else 0L
+        } else {
+            decoder.decodeLong()
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: Long) {
+        encoder.encodeLong(value)
+    }
+}

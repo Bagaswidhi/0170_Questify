@@ -17,3 +17,22 @@ data class DataModul(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null
 )
+
+data class DetailModul(
+    val idModul: Int = 0,
+    val judulModul: String = "",
+    val deskripsi: String = "",
+    val namaFile: String = ""
+)
+
+data class UIStateModul(
+    val detailModul: DetailModul = DetailModul(),
+    val isEntryValid: Boolean = false
+)
+
+fun DataModul.toDetailModul(): DetailModul = DetailModul(
+    idModul = idModul,
+    judulModul = judulModul,
+    deskripsi = deskripsi,
+    namaFile = namaFile
+)

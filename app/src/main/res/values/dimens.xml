@@ -1,2 +1,25 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <!-- Spacing & Padding -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">16dp</dimen>
+    <dimen name="spacing_lg">24dp</dimen>
+    <dimen name="spacing_xl">32dp</dimen>
+
+    <!-- Radius & Stroke -->
+    <dimen name="corner_sm">8dp</dimen>
+    <dimen name="corner_md">14dp</dimen>
+    <dimen name="corner_lg">22dp</dimen>
+    <dimen name="stroke_thin">1dp</dimen>
+
+    <!-- Ukuran Komponen -->
+    <dimen name="button_height">52dp</dimen>
+    <dimen name="logo_container_size">72dp</dimen>
+    <dimen name="logo_icon_size">38dp</dimen>
+    <dimen name="icon_sm">20dp</dimen>
+    <dimen name="icon_md">24dp</dimen>
+    <dimen name="progress_inline_size">20dp</dimen>
+    <dimen name="progress_stroke_width">2dp</dimen>
+    <dimen name="glow_orb_size">260dp</dimen>
+    <dimen name="card_elevation">0dp</dimen>
+</resources>

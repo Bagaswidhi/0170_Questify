@@ -13,3 +13,8 @@ data class LoginRequest(
 data class RefreshTokenRequest(
     @SerialName("refreshToken") val refreshToken: String
 )
+
+@Serializable
+data class RefreshTokenData(
+    @SerialName("accessToken") val accessToken: String
+)

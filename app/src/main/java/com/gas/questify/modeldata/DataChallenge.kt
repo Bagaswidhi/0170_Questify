@@ -58,3 +58,41 @@ data class DataChallenge(
     // Field tambahan pada GET /api/challenges/:id khusus peran MAHASISWA
     @SerialName("riwayat_mahasiswa") val riwayatMahasiswa: RiwayatChallengeMahasiswa? = null
 )
+
+@Serializable
+data class ChallengeRequest(
+    @SerialName("id_modul") val idModul: Int,
+    @SerialName("judul_challenge") val judulChallenge: String,
+    @SerialName("daftar_soal") val daftarSoal: List<SoalChallenge>,
+    @SerialName("kunci_jawaban") val kunciJawaban: List<KunciJawaban>,
+    @SerialName("batas_skor_a") val batasSkorA: Double = 80.0,
+    @SerialName("batas_skor_b") val batasSkorB: Double = 66.0,
+    @SerialName("batas_skor_c") val batasSkorC: Double = 50.0
+)
+
+@Serializable
+data class JawabanUser(
+    @SerialName("id_soal") val idSoal: Int,
+    @SerialName("jawaban_user") val jawabanUser: String
+)
+
+@Serializable
+data class SubmitChallengeRequest(
+    @SerialName("jawaban") val jawaban: List<JawabanUser>
+)
+
+@Serializable
+data class HasilSubmitChallenge(
+    @SerialName("id_challenge") val idChallenge: Int,
+    @SerialName("id_modul") val idModul: Int,
+    @SerialName("id_mhs") val idMhs: Int,
+    @SerialName("judul_challenge") val judulChallenge: String,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("skor_mentah") val skorMentah: Double = 0.0,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("skor_akhir") val skorAkhir: Double = 0.0,
+    @SerialName("jumlah_percobaan") val jumlahPercobaan: Int = 0,
+    @SerialName("predikat") val predikat: String? = null,
+    @SerialName("submitted_at") val submittedAt: String? = null,
+    @SerialName("is_first_attempt_a") val isFirstAttemptA: Boolean = false
+)

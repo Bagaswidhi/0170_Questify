@@ -7,4 +7,25 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Palet Questify -->
+    <color name="questify_bg_top">#FF0F172A</color>
+    <color name="questify_bg_bottom">#FF1E1B4B</color>
+    <color name="questify_glow_primary">#4D6366F1</color>
+    <color name="questify_glow_secondary">#3338BDF8</color>
+    <color name="questify_glass_surface">#26FFFFFF</color>
+    <color name="questify_glass_border">#3DFFFFFF</color>
+    <color name="questify_input_bg">#1AFFFFFF</color>
+    <color name="questify_primary">#FF6366F1</color>
+    <color name="questify_primary_disabled">#666366F1</color>
+    <color name="questify_text_primary">#FFF8FAFC</color>
+    <color name="questify_text_secondary">#FFCBD5E1</color>
+    <color name="questify_text_muted">#FF94A3B8</color>
+    <color name="questify_error_bg">#33EF4444</color>
+    <color name="questify_error_border">#99F87171</color>
+    <color name="questify_error_text">#FFFECACA</color>
+    <color name="questify_badge_admin">#FF8B5CF6</color>
+    <color name="questify_badge_dosen">#FF0EA5E9</color>
+    <color name="questify_badge_mhs">#FF10B981</color>
+
 </resources>

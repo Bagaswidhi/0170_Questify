@@ -1,4 +1,10 @@
 package com.gas.questify.uicontroller.route
 
-class DestinasiNavigasi {
+import androidx.annotation.StringRes
+
+interface DestinasiNavigasi {
+    val route: String
+
+    @get:StringRes
+    val titleRes: Int
 }

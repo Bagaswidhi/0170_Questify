@@ -16,7 +16,8 @@ data class RefreshTokenRequest(
 
 @Serializable
 data class RefreshTokenData(
-    @SerialName("accessToken") val accessToken: String
+    @SerialName("accessToken") val accessToken: String,
+    @SerialName("refreshToken") val refreshToken: String
 )
 
 @Serializable
@@ -36,9 +37,6 @@ data class UserAuthData(
 
 @Serializable
 data class ProfilPengguna(
-    @SerialName("id_tu") val idTu: Int? = null,
-    @SerialName("id_dosen") val idDosen: Int? = null,
-    @SerialName("id_mhs") val idMhs: Int? = null,
     @SerialName("nip") val nip: String? = null,
     @SerialName("nidn") val nidn: String? = null,
     @SerialName("nim") val nim: String? = null,
@@ -52,9 +50,6 @@ data class ProfilPengguna(
 
     val nomorInduk: String
         get() = nip ?: nidn ?: nim ?: ""
-
-    val profileId: Int
-        get() = idTu ?: idDosen ?: idMhs ?: 0
 }
 
 /** UI State untuk form Login */

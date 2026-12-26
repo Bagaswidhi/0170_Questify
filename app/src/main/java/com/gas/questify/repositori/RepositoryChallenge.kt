@@ -8,7 +8,12 @@ import com.gas.questify.modeldata.SubmitChallengeRequest
 import kotlinx.serialization.json.Json
 
 interface RepositoryChallenge {
-    suspend fun getAllChallenges(idModul: Int? = null, search: String? = null): List<DataChallenge>
+    suspend fun getAllChallenges(
+        idModul: Int? = null,
+        search: String? = null,
+        nidn: String? = null
+    ): List<DataChallenge>
+
     suspend fun getChallengeById(id: Int): DataChallenge
     suspend fun createChallenge(request: ChallengeRequest): DataChallenge
     suspend fun updateChallenge(id: Int, request: ChallengeRequest): DataChallenge
@@ -21,10 +26,19 @@ class JaringanRepositoryChallenge(
     private val json: Json
 ) : RepositoryChallenge {
 
-    override suspend fun getAllChallenges(idModul: Int?, search: String?): List<DataChallenge> {
+    override suspend fun getAllChallenges(
+        idModul: Int?,
+        search: String?,
+        nidn: String?
+    ): List<DataChallenge> {
         return try {
             val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
-            serviceApi.getAllChallenges(idModul = idModul, search = cleanSearch).data
+            val cleanNidn = nidn?.trim()?.takeIf { it.isNotEmpty() }
+            serviceApi.getAllChallenges(
+                idModul = idModul,
+                search = cleanSearch,
+                nidn = cleanNidn
+            ).data
         } catch (e: Exception) {
             throw Exception(parseApiError(e, json))
         }
@@ -65,7 +79,10 @@ class JaringanRepositoryChallenge(
         }
     }
 
-    override suspend fun submitChallenge(id: Int, request: SubmitChallengeRequest): HasilSubmitChallenge {
+    override suspend fun submitChallenge(
+        id: Int,
+        request: SubmitChallengeRequest
+    ): HasilSubmitChallenge {
         return try {
             val response = serviceApi.submitChallenge(id, request)
             response.data ?: throw Exception(response.message.ifBlank { "Gagal mengirim jawaban challenge." })

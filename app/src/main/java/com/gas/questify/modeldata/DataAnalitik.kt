@@ -5,40 +5,55 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DataProgressKelas(
-    @SerialName("summary") val summary: SummaryKelas = SummaryKelas(),
-    @SerialName("chart_series") val chartSeries: List<ChartSeriesItem> = emptyList(),
-    @SerialName("riwayat_detail") val riwayatDetail: List<RiwayatDetailItem> = emptyList()
+    @SerialName("ringkasan_keseluruhan")
+    val ringkasanKeseluruhan: RingkasanKeseluruhanKelas = RingkasanKeseluruhanKelas(),
+    @SerialName("ringkasan_per_challenge")
+    val ringkasanPerChallenge: List<RingkasanPerChallenge> = emptyList(),
+    @SerialName("detail_progres")
+    val detailProgres: List<ItemProgresChallenge> = emptyList()
 )
 
 @Serializable
-data class SummaryKelas(
-    @SerialName("total_pengerjaan") val totalPengerjaan: Int = 0,
+data class RingkasanKeseluruhanKelas(
+    @SerialName("total_pengumpulan") val totalPengumpulan: Int = 0,
+    @SerialName("total_mahasiswa_unik") val totalMahasiswaUnik: Int = 0,
     @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("rata_rata_skor_kelas") val rataRataSkorKelas: Double = 0.0,
+    @SerialName("rata_rata_skor_akhir") val rataRataSkorAkhir: Double = 0.0,
     @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("rata_rata_percobaan") val rataRataPercobaan: Double = 0.0,
+    @SerialName("rata_rata_bobot") val rataRataBobot: Double = 0.0,
     @SerialName("distribusi_predikat") val distribusiPredikat: Map<String, Int> = emptyMap()
 )
 
 @Serializable
-data class ChartSeriesItem(
-    @SerialName("judul_challenge") val judulChallenge: String,
-    @SerialName("judul_modul") val judulModul: String,
-    @SerialName("total_peserta") val totalPeserta: Int = 0,
-    @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("rata_rata_skor") val rataRataSkor: Double = 0.0,
-    @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("rata_rata_percobaan") val rataRataPercobaan: Double = 0.0,
-    @SerialName("total_predikat_a_pertama") val totalPredikatAPertama: Int = 0
-)
-
-@Serializable
-data class RiwayatDetailItem(
+data class RingkasanPerChallenge(
     @SerialName("id_challenge") val idChallenge: Int,
+    @SerialName("judul_challenge") val judulChallenge: String,
     @SerialName("id_modul") val idModul: Int,
     @SerialName("judul_modul") val judulModul: String,
+    @SerialName("jumlah_peserta") val jumlahPeserta: Int = 0,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("rata_rata_skor_akhir") val rataRataSkorAkhir: Double = 0.0,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("skor_tertinggi") val skorTertinggi: Double = 0.0,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("skor_terendah") val skorTerendah: Double = 0.0,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("rata_rata_percobaan") val rataRataPercobaan: Double = 0.0
+)
+
+/**
+ * Dipakai bersama oleh detail_progres (Dosen) dan riwayat (Mahasiswa)
+ * karena keduanya mengembalikan baris v_progres_challenge yang identik.
+ */
+@Serializable
+data class ItemProgresChallenge(
+    @SerialName("id_hasil") val idHasil: Int,
+    @SerialName("id_challenge") val idChallenge: Int,
     @SerialName("judul_challenge") val judulChallenge: String,
-    @SerialName("id_mhs") val idMhs: Int,
+    @SerialName("id_modul") val idModul: Int,
+    @SerialName("judul_modul") val judulModul: String,
+    @SerialName("nidn") val nidn: String,
+    @SerialName("nama_dosen") val namaDosen: String,
     @SerialName("nim") val nim: String,
     @SerialName("nama_mhs") val namaMhs: String,
     @SerialName("kelas") val kelas: String,
@@ -48,45 +63,31 @@ data class RiwayatDetailItem(
     @SerialName("skor_akhir") val skorAkhir: Double = 0.0,
     @SerialName("jumlah_percobaan") val jumlahPercobaan: Int = 0,
     @SerialName("predikat") val predikat: String? = null,
-    @SerialName("is_first_attempt_a") val isFirstAttemptA: Boolean = false,
-    @SerialName("submitted_at") val submittedAt: String? = null
-)
+    @SerialName("label_predikat") val labelPredikat: String? = null,
+    @Serializable(with = FlexibleDoubleSerializer::class)
+    @SerialName("bobot_nilai") val bobotNilai: Double = 0.0,
+    @SerialName("submitted_at") val submittedAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
+) {
+    val isFirstAttemptA: Boolean
+        get() = jumlahPercobaan == 1 && predikat == "A"
+}
 
 @Serializable
 data class DataProgressMahasiswa(
-    @SerialName("mahasiswa") val mahasiswa: ProfilMahasiswaRingkas,
-    @SerialName("summary") val summary: SummaryMahasiswa = SummaryMahasiswa(),
-    @SerialName("riwayat") val riwayat: List<RiwayatSayaItem> = emptyList()
+    @SerialName("ringkasan") val ringkasan: RingkasanMahasiswa = RingkasanMahasiswa(),
+    @SerialName("riwayat") val riwayat: List<ItemProgresChallenge> = emptyList()
 )
 
 @Serializable
-data class ProfilMahasiswaRingkas(
-    @SerialName("id_mhs") val idMhs: Int,
-    @SerialName("nim") val nim: String,
-    @SerialName("nama_mhs") val namaMhs: String,
-    @SerialName("kelas") val kelas: String
-)
-
-@Serializable
-data class SummaryMahasiswa(
-    @SerialName("total_challenge_selesai") val totalChallengeSelesai: Int = 0,
+data class RingkasanMahasiswa(
+    @SerialName("total_challenge_tersedia") val totalChallengeTersedia: Int = 0,
+    @SerialName("total_challenge_dikerjakan") val totalChallengeDikerjakan: Int = 0,
     @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("rata_rata_skor") val rataRataSkor: Double = 0.0,
-    @SerialName("total_predikat_a_pertama") val totalPredikatAPertama: Int = 0
-)
-
-@Serializable
-data class RiwayatSayaItem(
-    @SerialName("id_challenge") val idChallenge: Int,
-    @SerialName("id_modul") val idModul: Int,
-    @SerialName("judul_modul") val judulModul: String,
-    @SerialName("judul_challenge") val judulChallenge: String,
+    @SerialName("rata_rata_skor_akhir") val rataRataSkorAkhir: Double = 0.0,
     @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("skor_mentah") val skorMentah: Double = 0.0,
+    @SerialName("rata_rata_bobot") val rataRataBobot: Double = 0.0,
     @Serializable(with = FlexibleDoubleSerializer::class)
-    @SerialName("skor_akhir") val skorAkhir: Double = 0.0,
-    @SerialName("jumlah_percobaan") val jumlahPercobaan: Int = 0,
-    @SerialName("predikat") val predikat: String? = null,
-    @SerialName("is_first_attempt_a") val isFirstAttemptA: Boolean = false,
-    @SerialName("submitted_at") val submittedAt: String? = null
+    @SerialName("skor_tertinggi") val skorTertinggi: Double = 0.0,
+    @SerialName("distribusi_predikat") val distribusiPredikat: Map<String, Int> = emptyMap()
 )

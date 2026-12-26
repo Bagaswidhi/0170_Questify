@@ -17,7 +17,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 
 interface RepositoryModul {
-    suspend fun getAllModuls(search: String? = null): List<DataModul>
+    suspend fun getAllModuls(search: String? = null, nidn: String? = null): List<DataModul>
     suspend fun getModulById(id: Int): DataModul
     suspend fun createModul(judulModul: String, deskripsi: String, fileUri: Uri): DataModul
     suspend fun updateModul(id: Int, judulModul: String?, deskripsi: String?, fileUri: Uri?): DataModul
@@ -49,10 +49,11 @@ class JaringanRepositoryModul(
     private fun buildTargetFile(modul: DataModul): File =
         File(modulDir, "modul_${modul.idModul}_${sanitizeFileName(modul.namaFile)}")
 
-    override suspend fun getAllModuls(search: String?): List<DataModul> {
+    override suspend fun getAllModuls(search: String?, nidn: String?): List<DataModul> {
         return try {
             val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
-            serviceApi.getAllModuls(cleanSearch).data
+            val cleanNidn = nidn?.trim()?.takeIf { it.isNotEmpty() }
+            serviceApi.getAllModuls(search = cleanSearch, nidn = cleanNidn).data
         } catch (e: Exception) {
             throw Exception(parseApiError(e, json))
         }
@@ -75,7 +76,7 @@ class JaringanRepositoryModul(
         val tempFile = copyUriToTempPdf(fileUri)
         try {
             val filePart = MultipartBody.Part.createFormData(
-                name = "file_modul",
+                name = "file",
                 filename = tempFile.first,
                 body = tempFile.second.asRequestBody("application/pdf".toMediaTypeOrNull())
             )
@@ -101,7 +102,7 @@ class JaringanRepositoryModul(
         try {
             val filePart = tempFile?.let {
                 MultipartBody.Part.createFormData(
-                    name = "file_modul",
+                    name = "file",
                     filename = it.first,
                     body = it.second.asRequestBody("application/pdf".toMediaTypeOrNull())
                 )
@@ -160,8 +161,8 @@ class JaringanRepositoryModul(
                 }
             }
 
-            // Pastikan ukuran byte utuh sebelum dipindahkan ke nama akhir
-            val expectedLength = if (body.contentLength() > 0L) body.contentLength() else modul.ukuranFile
+            // Validasi kelengkapan unduhan memakai Content-Length HTTP dari server
+            val expectedLength = body.contentLength()
             if (totalBytesWritten <= 0L || (expectedLength > 0L && totalBytesWritten != expectedLength)) {
                 tempFile.delete()
                 throw IOException("Unduhan berkas PDF tidak lengkap. Silakan ulangi kembali.")
@@ -181,8 +182,7 @@ class JaringanRepositoryModul(
 
     override fun getLocalModulFile(modul: DataModul): File? {
         val file = buildTargetFile(modul)
-        val isValid = file.exists() && file.length() > 0L &&
-                (modul.ukuranFile <= 0L || file.length() == modul.ukuranFile)
+        val isValid = file.exists() && file.length() > 0L
         return if (isValid) file else null
     }
 

@@ -6,6 +6,11 @@
     <string name="title_home_admin">Dasbor Tata Usaha</string>
     <string name="title_home_dosen">Dasbor Dosen</string>
     <string name="title_home_mahasiswa">Dasbor Mahasiswa</string>
+    <string name="title_modul_mahasiswa">Modul Pembelajaran</string>
+    <string name="title_kelola_modul">Kelola Modul</string>
+    <string name="title_entry_modul">Tambah Modul</string>
+    <string name="title_edit_modul">Edit Modul</string>
+    <string name="title_detail_modul">Detail Modul</string>
 
     <!-- Halaman Login -->
     <string name="login_subtitle">LMS Praktikum Implementasi Basis Data</string>

@@ -187,9 +187,10 @@ class EntryUserViewModel(
     }
 
     private fun validasiForm(state: EntryUserUiState): EntryUserError {
-        val emailTrim = state.email.trim()
+        val emailTrim = state.email.trim().lowercase()
         val emailErr = when {
             emailTrim.isEmpty() -> "Email wajib diisi."
+            emailTrim.length > MAX_EMAIL_LENGTH -> "Email maksimal $MAX_EMAIL_LENGTH karakter."
             !EMAIL_REGEX.matches(emailTrim) -> "Format email tidak valid."
             else -> null
         }
@@ -213,30 +214,60 @@ class EntryUserViewModel(
                 email = emailErr,
                 password = passwordErr,
                 role = roleErr,
-                nip = if (state.nip.isBlank()) "NIP wajib diisi." else null,
-                namaTu = if (state.namaTu.isBlank()) "Nama TU / Admin wajib diisi." else null
+                nip = validasiNomorInduk(state.nip, "NIP", MAX_NIP_LENGTH),
+                namaTu = validasiNama(state.namaTu, "Nama TU / Admin")
             )
             "DOSEN" -> EntryUserError(
                 email = emailErr,
                 password = passwordErr,
                 role = roleErr,
-                nidn = if (state.nidn.isBlank()) "NIDN wajib diisi." else null,
-                namaDosen = if (state.namaDosen.isBlank()) "Nama dosen wajib diisi." else null
+                nidn = validasiNomorInduk(state.nidn, "NIDN", MAX_NIDN_LENGTH),
+                namaDosen = validasiNama(state.namaDosen, "Nama dosen")
             )
             "MAHASISWA" -> EntryUserError(
                 email = emailErr,
                 password = passwordErr,
                 role = roleErr,
-                nim = if (state.nim.isBlank()) "NIM wajib diisi." else null,
-                namaMhs = if (state.namaMhs.isBlank()) "Nama mahasiswa wajib diisi." else null,
-                kelas = if (state.kelas.isBlank()) "Kelas wajib diisi." else null
+                nim = validasiNomorInduk(state.nim, "NIM", MAX_NIM_LENGTH),
+                namaMhs = validasiNama(state.namaMhs, "Nama mahasiswa"),
+                kelas = validasiKelas(state.kelas)
             )
             else -> EntryUserError(email = emailErr, password = passwordErr, role = roleErr)
         }
     }
 
+    private fun validasiNomorInduk(raw: String, label: String, maxDigit: Int): String? {
+        val clean = raw.trim()
+        return when {
+            clean.isEmpty() -> "$label wajib diisi."
+            !ANGKA_REGEX.matches(clean) -> "$label hanya boleh berisi angka."
+            clean.length > maxDigit -> "$label maksimal $maxDigit digit."
+            else -> null
+        }
+    }
+
+    private fun validasiNama(raw: String, label: String): String? {
+        val clean = raw.trim()
+        return when {
+            clean.isEmpty() -> "$label wajib diisi."
+            clean.length > MAX_NAMA_LENGTH -> "$label maksimal $MAX_NAMA_LENGTH karakter."
+            !NAMA_REGEX.matches(clean) ->
+                "$label hanya boleh berisi huruf dan spasi tunggal (tanpa angka/simbol)."
+            else -> null
+        }
+    }
+
+    private fun validasiKelas(raw: String): String? {
+        val clean = raw.trim().uppercase()
+        return when {
+            clean.isEmpty() -> "Kelas wajib diisi."
+            !KELAS_REGEX.matches(clean) -> "Kelas hanya boleh berupa 1 huruf abjad (A-Z)."
+            else -> null
+        }
+    }
+
     private fun buatRequest(state: EntryUserUiState): UserRequest {
-        val emailTrim = state.email.trim()
+        val emailTrim = state.email.trim().lowercase()
         return when (state.role) {
             "ADMIN" -> UserRequest(
                 email = emailTrim,
@@ -258,13 +289,22 @@ class EntryUserViewModel(
                 role = "MAHASISWA",
                 nim = state.nim.trim(),
                 namaMhs = state.namaMhs.trim(),
-                kelas = state.kelas.trim()
+                kelas = state.kelas.trim().uppercase()
             )
         }
     }
 
     companion object {
         private const val MIN_PASSWORD_LENGTH = 6
-        private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+        private const val MAX_EMAIL_LENGTH = 100
+        private const val MAX_NAMA_LENGTH = 100
+        private const val MAX_NIP_LENGTH = 18
+        private const val MAX_NIDN_LENGTH = 10
+        private const val MAX_NIM_LENGTH = 15
+
+        private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+        private val NAMA_REGEX = Regex("^[A-Za-z]+( [A-Za-z]+)*$")
+        private val ANGKA_REGEX = Regex("^[0-9]+$")
+        private val KELAS_REGEX = Regex("^[A-Z]$")
     }
 }

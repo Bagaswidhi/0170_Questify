@@ -6,13 +6,18 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gas.questify.repositori.QuestifyApplication
+import com.gas.questify.viewmodel.admin.AnalitikAdminViewModel
 import com.gas.questify.viewmodel.admin.DetailUserViewModel
 import com.gas.questify.viewmodel.admin.EditUserViewModel
 import com.gas.questify.viewmodel.admin.EntryUserViewModel
 import com.gas.questify.viewmodel.admin.KelolaUserViewModel
+import com.gas.questify.viewmodel.dosen.AnalitikDosenViewModel
 import com.gas.questify.viewmodel.dosen.EditModulViewModel
 import com.gas.questify.viewmodel.dosen.EntryModulViewModel
+import com.gas.questify.viewmodel.dosen.KelolaChallengeViewModel
 import com.gas.questify.viewmodel.dosen.KelolaModulViewModel
+import com.gas.questify.viewmodel.mahasiswa.ChallengeMahasiswaViewModel
+import com.gas.questify.viewmodel.mahasiswa.HasilChallengeViewModel
 import com.gas.questify.viewmodel.mahasiswa.ModulMahasiswaViewModel
 
 object PenyediaViewModel {
@@ -35,6 +40,20 @@ object PenyediaViewModel {
         initializer {
             ModulMahasiswaViewModel(aplikasiQuestify().container.repositoryModul)
         }
+        initializer {
+            ChallengeMahasiswaViewModel(
+                savedStateHandle = createSavedStateHandle(),
+                repositoryChallenge = aplikasiQuestify().container.repositoryChallenge,
+                repositoryModul = aplikasiQuestify().container.repositoryModul
+            )
+        }
+        initializer {
+            HasilChallengeViewModel(
+                savedStateHandle = createSavedStateHandle(),
+                repositoryAnalitik = aplikasiQuestify().container.repositoryAnalitik,
+                repositoryModul = aplikasiQuestify().container.repositoryModul
+            )
+        }
 
         // ================= DOSEN =================
         initializer {
@@ -47,6 +66,20 @@ object PenyediaViewModel {
             EditModulViewModel(
                 savedStateHandle = createSavedStateHandle(),
                 repositoryModul = aplikasiQuestify().container.repositoryModul
+            )
+        }
+        initializer {
+            KelolaChallengeViewModel(
+                savedStateHandle = createSavedStateHandle(),
+                repositoryChallenge = aplikasiQuestify().container.repositoryChallenge,
+                repositoryModul = aplikasiQuestify().container.repositoryModul
+            )
+        }
+        initializer {
+            AnalitikDosenViewModel(
+                repositoryAnalitik = aplikasiQuestify().container.repositoryAnalitik,
+                repositoryModul = aplikasiQuestify().container.repositoryModul,
+                repositoryChallenge = aplikasiQuestify().container.repositoryChallenge
             )
         }
 
@@ -68,6 +101,9 @@ object PenyediaViewModel {
                 savedStateHandle = createSavedStateHandle(),
                 repositoryUser = aplikasiQuestify().container.repositoryUser
             )
+        }
+        initializer {
+            AnalitikAdminViewModel(aplikasiQuestify().container.repositoryUser)
         }
     }
 }

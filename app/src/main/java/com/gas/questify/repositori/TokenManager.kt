@@ -18,10 +18,11 @@ data class UserSession(
     val accessToken: String = "",
     val refreshToken: String = "",
     val idAkun: Int = 0,
-    val profileId: Int = 0,
+    val nomorInduk: String = "",
     val email: String = "",
     val role: String = "",
-    val namaLengkap: String = ""
+    val namaLengkap: String = "",
+    val kelas: String = ""
 ) {
     val isLoggedIn: Boolean
         get() = accessToken.isNotBlank() && role.isNotBlank()
@@ -33,10 +34,12 @@ class TokenManager(private val context: Context) {
         private val ACCESS_TOKEN = stringPreferencesKey("access_token")
         private val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         private val ID_AKUN = intPreferencesKey("id_akun")
-        private val PROFILE_ID = intPreferencesKey("profile_id")
+        private val NOMOR_INDUK = stringPreferencesKey("nomor_induk")
         private val EMAIL = stringPreferencesKey("email")
         private val ROLE = stringPreferencesKey("role")
         private val NAMA_LENGKAP = stringPreferencesKey("nama_lengkap")
+        private val KELAS = stringPreferencesKey("kelas")
+        private val LEGACY_PROFILE_ID = intPreferencesKey("profile_id")
     }
 
     val sessionFlow: Flow<UserSession> = context.dataStore.data.map { prefs ->
@@ -44,10 +47,11 @@ class TokenManager(private val context: Context) {
             accessToken = prefs[ACCESS_TOKEN].orEmpty(),
             refreshToken = prefs[REFRESH_TOKEN].orEmpty(),
             idAkun = prefs[ID_AKUN] ?: 0,
-            profileId = prefs[PROFILE_ID] ?: 0,
+            nomorInduk = prefs[NOMOR_INDUK].orEmpty(),
             email = prefs[EMAIL].orEmpty(),
             role = prefs[ROLE].orEmpty(),
-            namaLengkap = prefs[NAMA_LENGKAP].orEmpty()
+            namaLengkap = prefs[NAMA_LENGKAP].orEmpty(),
+            kelas = prefs[KELAS].orEmpty()
         )
     }
 
@@ -62,16 +66,19 @@ class TokenManager(private val context: Context) {
             prefs[ACCESS_TOKEN] = data.accessToken
             prefs[REFRESH_TOKEN] = data.refreshToken
             prefs[ID_AKUN] = data.user.idAkun
-            prefs[PROFILE_ID] = data.user.profile?.profileId ?: 0
+            prefs[NOMOR_INDUK] = data.user.profile?.nomorInduk.orEmpty()
             prefs[EMAIL] = data.user.email
             prefs[ROLE] = data.user.role.uppercase()
             prefs[NAMA_LENGKAP] = data.user.profile?.namaLengkap.orEmpty()
+            prefs[KELAS] = data.user.profile?.kelas.orEmpty()
+            prefs.remove(LEGACY_PROFILE_ID)
         }
     }
 
-    suspend fun updateAccessToken(newAccessToken: String) {
+    suspend fun updateTokens(newAccessToken: String, newRefreshToken: String) {
         context.dataStore.edit { prefs ->
             prefs[ACCESS_TOKEN] = newAccessToken
+            prefs[REFRESH_TOKEN] = newRefreshToken
         }
     }
 

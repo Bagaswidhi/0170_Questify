@@ -177,14 +177,24 @@ class TokenAuthenticator(
                     .refreshToken(RefreshTokenRequest(refreshToken))
                     .execute()
 
-                val newAccessToken = refreshResponse.body()?.data?.accessToken
-                if (refreshResponse.isSuccessful && !newAccessToken.isNullOrBlank()) {
-                    runBlocking { tokenManager.updateAccessToken(newAccessToken) }
+                val refreshData = refreshResponse.body()?.data
+                val newAccessToken = refreshData?.accessToken
+                val newRefreshToken = refreshData?.refreshToken
+
+                if (
+                    refreshResponse.isSuccessful &&
+                    !newAccessToken.isNullOrBlank() &&
+                    !newRefreshToken.isNullOrBlank()
+                ) {
+                    // Simpan pasangan accessToken & refreshToken baru hasil rotasi DB
+                    runBlocking {
+                        tokenManager.updateTokens(newAccessToken, newRefreshToken)
+                    }
                     response.request.newBuilder()
                         .header("Authorization", "Bearer $newAccessToken")
                         .build()
                 } else {
-                    // Refresh Token ditolak/kedaluwarsa -> force logout
+                    // Refresh Token ditolak/kedaluwarsa atau respons rotasi tidak lengkap -> force logout
                     runBlocking { tokenManager.clearSession() }
                     null
                 }

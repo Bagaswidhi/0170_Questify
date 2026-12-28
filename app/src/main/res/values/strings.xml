@@ -11,6 +11,11 @@
     <string name="title_entry_modul">Tambah Modul</string>
     <string name="title_edit_modul">Edit Modul</string>
     <string name="title_detail_modul">Detail Modul</string>
+    <string name="title_kelola_user">Kelola Pengguna</string>
+    <string name="title_entry_user">Tambah Pengguna</string>
+    <string name="title_detail_user">Detail Pengguna</string>
+    <string name="title_edit_user">Edit Pengguna</string>
+    <string name="title_analitik_admin">Analitik Pengguna</string>
 
     <!-- Halaman Login -->
     <string name="login_subtitle">LMS Praktikum Implementasi Basis Data</string>
@@ -44,6 +49,121 @@
     <string name="action_cancel">Batal</string>
     <string name="dialog_logout_title">Konfirmasi Keluar</string>
     <string name="dialog_logout_message">Anda akan keluar dari sesi aktif pada perangkat ini. Lanjutkan?</string>
+
+    <!-- Umum -->
+    <string name="common_back">Kembali</string>
+    <string name="common_refresh">Muat Ulang</string>
+    <string name="common_retry">Coba Lagi</string>
+    <string name="common_cancel">Batal</string>
+    <string name="common_close">Tutup</string>
+    <string name="common_delete">Hapus</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_reset_filter">Reset Filter</string>
+    <string name="common_clear_search">Hapus Pencarian</string>
+    <string name="common_empty_dash">-</string>
+    <string name="common_decimal_format">%.2f</string>
+    <string name="common_loading">Memuat data…</string>
+    <string name="common_modul_fallback">Modul #%1$d</string>
+    <string name="common_challenge_fallback">Challenge #%1$d</string>
+    <string name="cd_filter_toggle">Tampilkan atau sembunyikan filter</string>
+    <string name="cd_dropdown_icon">Buka pilihan</string>
+    <string name="cd_info_icon">Informasi</string>
+    <string name="cd_key_badge">Kunci jawaban</string>
+    <string name="cd_delete_soal">Hapus soal</string>
+
+    <!-- Analitik Dosen -->
+    <string name="analitik_dosen_title">Analitik Kelas</string>
+    <string name="analitik_dosen_subtitle">Pantau skor, percobaan, dan distribusi predikat</string>
+    <string name="analitik_dosen_filter_count">%1$d filter aktif</string>
+    <string name="analitik_dosen_search_placeholder">Cari nama, NIM, challenge, atau modul…</string>
+    <string name="analitik_dosen_filter_title">Filter Data</string>
+    <string name="analitik_dosen_filter_modul">Modul</string>
+    <string name="analitik_dosen_filter_challenge">Challenge</string>
+    <string name="analitik_dosen_filter_kelas">Kelas</string>
+    <string name="analitik_dosen_filter_predikat">Predikat</string>
+    <string name="analitik_dosen_semua_modul">Semua Modul</string>
+    <string name="analitik_dosen_semua_challenge">Semua Challenge</string>
+    <string name="analitik_dosen_semua_kelas">Semua Kelas</string>
+    <string name="analitik_dosen_semua_predikat">Semua</string>
+    <string name="analitik_dosen_kelas_item">Kelas %1$s</string>
+
+    <string name="analitik_dosen_section_ringkasan">Ringkasan Keseluruhan</string>
+    <string name="analitik_dosen_metric_pengumpulan">Total Pengumpulan</string>
+    <string name="analitik_dosen_metric_mhs_unik">Mahasiswa Unik</string>
+    <string name="analitik_dosen_metric_rata_skor">Rata-rata Skor Akhir</string>
+    <string name="analitik_dosen_metric_rata_bobot">Rata-rata Bobot</string>
+
+    <string name="analitik_dosen_section_distribusi">Distribusi Predikat</string>
+    <string name="analitik_dosen_distribusi_hint">Ketuk batang predikat untuk memfilter daftar</string>
+    <string name="analitik_dosen_distribusi_count">%1$d</string>
+
+    <string name="analitik_dosen_section_per_challenge">Ringkasan per Challenge</string>
+    <string name="analitik_dosen_per_challenge_note">Mengikuti filter Modul dan Challenge (tidak terpengaruh filter Kelas, Predikat, atau Pencarian).</string>
+    <string name="analitik_dosen_per_challenge_empty">Belum ada ringkasan challenge untuk filter ini.</string>
+    <string name="analitik_dosen_stat_peserta">Peserta</string>
+    <string name="analitik_dosen_stat_rata_akhir">Rata-rata</string>
+    <string name="analitik_dosen_stat_tertinggi">Tertinggi</string>
+    <string name="analitik_dosen_stat_terendah">Terendah</string>
+    <string name="analitik_dosen_stat_percobaan">Rata-rata Coba</string>
+
+    <string name="analitik_dosen_section_detail">Detail Progres Mahasiswa</string>
+    <string name="analitik_dosen_detail_count">%1$d data</string>
+    <string name="analitik_dosen_detail_empty">Belum ada pengumpulan mahasiswa yang sesuai dengan filter saat ini.</string>
+    <string name="analitik_dosen_badge_first_attempt_a">Percobaan 1 • A</string>
+    <string name="analitik_dosen_predikat_format">%1$s (%2$s)</string>
+    <string name="analitik_dosen_skor_mentah_label">Skor Mentah</string>
+    <string name="analitik_dosen_skor_akhir_label">Skor Akhir</string>
+    <string name="analitik_dosen_percobaan_label">Percobaan</string>
+    <string name="analitik_dosen_bobot_label">Bobot</string>
+    <string name="analitik_dosen_percobaan_value">%1$dx</string>
+    <string name="analitik_dosen_nim_kelas">%1$s • Kelas %2$s</string>
+    <string name="analitik_dosen_submitted_at">Dikumpulkan: %1$s</string>
+
+    <!-- Kelola Challenge Dosen -->
+    <string name="kelola_challenge_title">Kelola Challenge</string>
+    <string name="kelola_challenge_subtitle">Susun kuis pilihan ganda beserta kunci jawaban</string>
+    <string name="kelola_challenge_fab">Buat Challenge</string>
+    <string name="kelola_challenge_search_placeholder">Cari judul challenge, modul, atau dosen…</string>
+    <string name="kelola_challenge_filter_saya">Milik Saya</string>
+    <string name="kelola_challenge_empty_title">Belum Ada Challenge</string>
+    <string name="kelola_challenge_empty_desc">Belum ada challenge yang sesuai dengan filter. Tambahkan challenge baru untuk mahasiswa.</string>
+    <string name="kelola_challenge_badge_owner">Milik Anda</string>
+    <string name="kelola_challenge_jumlah_soal">%1$d Soal</string>
+    <string name="kelola_challenge_lihat_soal">Lihat Soal</string>
+    <string name="kelola_challenge_dosen_prefix">Dosen: %1$s</string>
+
+    <string name="challenge_preview_title">Detail Soal &amp; Kunci</string>
+    <string name="challenge_preview_empty_soal">Challenge ini belum memiliki soal.</string>
+    <string name="challenge_preview_nomor_soal">Soal %1$d</string>
+    <string name="challenge_preview_kunci_badge">Kunci</string>
+
+    <string name="challenge_form_title_create">Buat Challenge Baru</string>
+    <string name="challenge_form_title_edit">Edit Challenge</string>
+    <string name="challenge_form_edit_warning">Menyimpan perubahan soal akan mengganti seluruh daftar soal dan ID soal di server.</string>
+    <string name="challenge_form_label_modul">Modul Pembelajaran</string>
+    <string name="challenge_form_placeholder_modul">Pilih modul pembelajaran</string>
+    <string name="challenge_form_modul_empty">Belum ada modul tersedia</string>
+    <string name="challenge_form_modul_reload">Muat ulang daftar modul</string>
+    <string name="challenge_form_label_judul">Judul Challenge</string>
+    <string name="challenge_form_placeholder_judul">Contoh: Kuis Normalisasi 1</string>
+    <string name="challenge_form_judul_helper">Hanya huruf, angka, dan spasi tunggal (%1$d/%2$d)</string>
+    <string name="challenge_form_section_soal">Daftar Soal (%1$d)</string>
+    <string name="challenge_form_soal_number">Soal #%1$d</string>
+    <string name="challenge_form_label_pertanyaan">Pertanyaan</string>
+    <string name="challenge_form_placeholder_pertanyaan">Tuliskan pertanyaan soal…</string>
+    <string name="challenge_form_label_opsi_a">Opsi A</string>
+    <string name="challenge_form_label_opsi_b">Opsi B</string>
+    <string name="challenge_form_label_opsi_c">Opsi C</string>
+    <string name="challenge_form_label_opsi_d">Opsi D</string>
+    <string name="challenge_form_label_kunci">Kunci Jawaban</string>
+    <string name="challenge_form_add_soal">Tambah Soal</string>
+    <string name="challenge_form_submit_create">Simpan Challenge</string>
+    <string name="challenge_form_submit_edit">Simpan Perubahan</string>
+    <string name="challenge_form_submitting">Menyimpan…</string>
+
+    <string name="challenge_delete_title">Hapus Challenge?</string>
+    <string name="challenge_delete_message">Challenge \"%1$s\" beserta seluruh soal dan riwayat nilai terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="challenge_deleting">Menghapus…</string>
 
     <!-- Peran & Dasbor Sementara (Akan diganti di Fase 4 & 5) -->
     <string name="role_admin">ADMIN / TU</string>

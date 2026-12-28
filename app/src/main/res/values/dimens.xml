@@ -1,5 +1,6 @@
 <resources>
     <!-- Spacing & Padding -->
+    <dimen name="spacing_xxs">2dp</dimen>
     <dimen name="spacing_xs">4dp</dimen>
     <dimen name="spacing_sm">8dp</dimen>
     <dimen name="spacing_md">16dp</dimen>
@@ -10,16 +11,30 @@
     <dimen name="corner_sm">8dp</dimen>
     <dimen name="corner_md">14dp</dimen>
     <dimen name="corner_lg">22dp</dimen>
+    <dimen name="corner_pill">999dp</dimen>
     <dimen name="stroke_thin">1dp</dimen>
 
     <!-- Ukuran Komponen -->
     <dimen name="button_height">52dp</dimen>
     <dimen name="logo_container_size">72dp</dimen>
     <dimen name="logo_icon_size">38dp</dimen>
+    <dimen name="icon_xs">16dp</dimen>
     <dimen name="icon_sm">20dp</dimen>
     <dimen name="icon_md">24dp</dimen>
+    <dimen name="icon_lg">40dp</dimen>
     <dimen name="progress_inline_size">20dp</dimen>
     <dimen name="progress_stroke_width">2dp</dimen>
     <dimen name="glow_orb_size">260dp</dimen>
     <dimen name="card_elevation">0dp</dimen>
+    <dimen name="bar_height_sm">8dp</dimen>
+    <dimen name="bar_height_xs">4dp</dimen>
+    <dimen name="badge_pad_h">8dp</dimen>
+    <dimen name="badge_pad_v">4dp</dimen>
+    <dimen name="dialog_margin_h">16dp</dimen>
+    <dimen name="dialog_margin_v">24dp</dimen>
+    <dimen name="grade_label_width">36dp</dimen>
+    <dimen name="grade_count_width">36dp</dimen>
+    <dimen name="fab_bottom_clearance">88dp</dimen>
+    <dimen name="chip_min_height">36dp</dimen>
+    <dimen name="kunci_btn_size">44dp</dimen>
 </resources>

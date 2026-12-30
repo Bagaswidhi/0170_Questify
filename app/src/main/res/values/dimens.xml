@@ -37,4 +37,12 @@
     <dimen name="fab_bottom_clearance">88dp</dimen>
     <dimen name="chip_min_height">36dp</dimen>
     <dimen name="kunci_btn_size">44dp</dimen>
+    <dimen name="home_avatar_size">56dp</dimen>
+    <dimen name="home_menu_icon_box">48dp</dimen>
+    <dimen name="home_arrow_box">32dp</dimen>
+    <dimen name="home_status_dot">8dp</dimen>
+    <dimen name="home_step_badge">22dp</dimen>
+    <dimen name="option_letter_size">32dp</dimen>
+    <dimen name="result_score_circle_size">116dp</dimen>
+    <dimen name="quiz_nav_chip_size">38dp</dimen>
 </resources>

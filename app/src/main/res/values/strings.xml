@@ -70,6 +70,7 @@
     <string name="cd_info_icon">Informasi</string>
     <string name="cd_key_badge">Kunci jawaban</string>
     <string name="cd_delete_soal">Hapus soal</string>
+    <string name="cd_open_menu">Buka menu</string>
 
     <!-- Analitik Dosen -->
     <string name="analitik_dosen_title">Analitik Kelas</string>
@@ -164,6 +165,155 @@
     <string name="challenge_delete_title">Hapus Challenge?</string>
     <string name="challenge_delete_message">Challenge \"%1$s\" beserta seluruh soal dan riwayat nilai terkait akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="challenge_deleting">Menghapus…</string>
+
+    <!-- Beranda Dosen -->
+    <string name="home_dosen_title">Beranda Dosen</string>
+    <string name="home_dosen_subtitle">Panel pengajaran Questify</string>
+    <string name="home_dosen_logout">Keluar</string>
+    <string name="home_dosen_logout_title">Konfirmasi Keluar</string>
+    <string name="home_dosen_logout_message">Apakah Anda yakin ingin keluar dari akun Dosen ini?</string>
+    <string name="home_dosen_greeting">Halo,</string>
+    <string name="home_dosen_fallback_name">Panel Dosen</string>
+    <string name="home_dosen_role_badge">DOSEN</string>
+    <string name="home_dosen_status_active">Aktif</string>
+    <string name="home_dosen_nidn_label">NIDN</string>
+    <string name="home_dosen_menu_section">Menu Pengajaran</string>
+    <string name="home_dosen_menu_active_count">%1$d aktif</string>
+    <string name="home_dosen_badge_disabled">Segera Hadir</string>
+
+    <string name="home_dosen_menu_modul_title">Kelola Modul</string>
+    <string name="home_dosen_menu_modul_desc">Unggah, perbarui, dan hapus modul pembelajaran PDF Anda.</string>
+    <string name="home_dosen_menu_modul_tag">PDF</string>
+
+    <string name="home_dosen_menu_challenge_title">Kelola Challenge</string>
+    <string name="home_dosen_menu_challenge_desc">Buat dan kelola soal latihan pilihan ganda beserta kunci jawaban.</string>
+    <string name="home_dosen_menu_challenge_disabled">Tersedia setelah layar Kelola Challenge disambungkan.</string>
+    <string name="home_dosen_menu_challenge_tag">Kuis</string>
+
+    <string name="home_dosen_menu_analitik_title">Analitik Kelas</string>
+    <string name="home_dosen_menu_analitik_desc">Pantau progres skor dan sebaran predikat mahasiswa per kelas.</string>
+    <string name="home_dosen_menu_analitik_disabled">Tersedia setelah layar Analitik Dosen disambungkan.</string>
+    <string name="home_dosen_menu_analitik_tag">Laporan</string>
+
+    <string name="home_dosen_workflow_title">Alur Pengajaran</string>
+    <string name="home_dosen_workflow_step_1">Unggah materi PDF pada menu Kelola Modul.</string>
+    <string name="home_dosen_workflow_step_2">Susun soal evaluasi di Kelola Challenge per modul.</string>
+    <string name="home_dosen_workflow_step_3">Pantau nilai, percobaan, dan predikat di Analitik Kelas.</string>
+
+
+    <!-- Challenge Mahasiswa (Daftar & Mode Pengerjaan) -->
+    <string name="mhs_challenge_title">Daftar Challenge</string>
+    <string name="mhs_challenge_subtitle">Kerjakan kuis pilihan ganda untuk menguji pemahaman</string>
+    <string name="mhs_challenge_search_placeholder">Cari judul challenge, modul, atau dosen…</string>
+    <string name="mhs_challenge_badge_pending">Belum Dikerjakan</string>
+    <string name="mhs_challenge_btn_start">Kerjakan</string>
+    <string name="mhs_challenge_btn_retry">Kerjakan Ulang</string>
+    <string name="mhs_challenge_btn_history">Hasil</string>
+    <string name="mhs_challenge_retry_hint">Mengulang challenge akan menambah jumlah percobaan dan dapat menurunkan skor akhir.</string>
+    <string name="mhs_challenge_empty_title">Challenge Tidak Ditemukan</string>
+    <string name="mhs_challenge_empty_desc">Belum ada challenge yang sesuai dengan filter saat ini.</string>
+
+    <string name="mhs_quiz_title_fallback">Kerjakan Challenge</string>
+    <string name="mhs_quiz_progress_format">Terjawab %1$d dari %2$d soal</string>
+    <string name="mhs_quiz_soal_counter">Soal %1$d / %2$d</string>
+    <string name="mhs_quiz_prev_attempt_banner">Percobaan sebelumnya: %1$dx • Skor akhir %2$s (%3$s). Pengiriman ulang menambah percobaan dan mengikuti aturan penalti nilai.</string>
+    <string name="mhs_quiz_answered_badge">Terjawab</string>
+    <string name="mhs_quiz_unanswered_badge">Belum dijawab</string>
+    <string name="mhs_quiz_btn_prev">Sebelumnya</string>
+    <string name="mhs_quiz_btn_next">Berikutnya</string>
+    <string name="mhs_quiz_btn_submit">Kirim Jawaban</string>
+    <string name="mhs_quiz_btn_submit_short">Kirim</string>
+    <string name="mhs_quiz_submitting">Mengirim…</string>
+    <string name="mhs_quiz_exit_title">Keluar dari Challenge?</string>
+    <string name="mhs_quiz_exit_message">Jawaban yang sudah dipilih belum dikirim dan akan hilang jika Anda kembali ke daftar.</string>
+    <string name="mhs_quiz_exit_confirm">Keluar</string>
+    <string name="mhs_quiz_exit_stay">Lanjutkan</string>
+    <string name="mhs_quiz_submit_title">Kirim Jawaban?</string>
+    <string name="mhs_quiz_submit_message">Semua %1$d soal telah terjawab. Kirim jawaban sekarang untuk dinilai?</string>
+    <string name="mhs_quiz_submit_confirm">Kirim Sekarang</string>
+    <string name="mhs_quiz_submit_review">Periksa Lagi</string>
+    <string name="mhs_quiz_result_title">Hasil Challenge</string>
+    <string name="mhs_quiz_result_score_label">Skor Akhir</string>
+    <string name="mhs_quiz_result_benar_label">Benar</string>
+    <string name="mhs_quiz_result_benar_value">%1$d/%2$d</string>
+    <string name="mhs_quiz_result_btn_analytics">Lihat Hasil &amp; Analitik</string>
+    <string name="mhs_quiz_result_btn_retry">Kerjakan Ulang</string>
+    <string name="mhs_quiz_result_btn_back">Kembali ke Daftar</string>
+    <string name="cd_option_selected">Opsi terpilih</string>
+
+    <!-- Analitik Mahasiswa -->
+    <string name="mhs_analitik_title">Analitik Saya</string>
+    <string name="mhs_analitik_subtitle">Pantau progres pengerjaan dan riwayat nilai Anda</string>
+    <string name="mhs_analitik_search_placeholder">Cari judul challenge atau modul…</string>
+    <string name="mhs_analitik_section_progres">Progres Pengerjaan</string>
+    <string name="mhs_analitik_progres_count">%1$d / %2$d</string>
+    <string name="mhs_analitik_progres_desc">%1$d dari %2$d challenge telah dikerjakan (%3$d%%)</string>
+    <string name="mhs_analitik_filter_note">Total challenge tersedia dihitung dari seluruh challenge aktif, sedangkan jumlah dikerjakan dan riwayat mengikuti filter saat ini.</string>
+    <string name="mhs_analitik_metric_dikerjakan">Dikerjakan</string>
+    <string name="mhs_analitik_metric_tertinggi">Skor Tertinggi</string>
+    <string name="mhs_analitik_metric_rata_skor">Rata-rata Skor Akhir</string>
+    <string name="mhs_analitik_metric_rata_bobot">Rata-rata Bobot</string>
+    <string name="mhs_analitik_section_riwayat">Riwayat Pengerjaan</string>
+    <string name="mhs_analitik_riwayat_count">%1$d data</string>
+    <string name="mhs_analitik_riwayat_empty">Belum ada riwayat pengerjaan yang sesuai dengan filter saat ini.</string>
+
+    <!-- Hasil & Analitik Mahasiswa -->
+    <string name="hasil_mhs_title">Hasil &amp; Analitik</string>
+    <string name="hasil_mhs_subtitle">Pantau progres pengerjaan dan riwayat nilai Anda</string>
+    <string name="hasil_mhs_search_placeholder">Cari judul challenge atau modul…</string>
+    <string name="hasil_mhs_section_progres">Progres Pengerjaan</string>
+    <string name="hasil_mhs_progres_count">%1$d / \%2$d</string>
+    <string name="hasil_mhs_progres_desc">%1$d dari %2$d challenge telah dikerjakan (\%3$d%%)</string>
+    <string name="hasil_mhs_filter_note">Total challenge tersedia dihitung dari seluruh challenge aktif, sedangkan jumlah dikerjakan dan riwayat mengikuti filter saat ini.</string>
+    <string name="hasil_mhs_metric_dikerjakan">Dikerjakan</string>
+    <string name="hasil_mhs_metric_tertinggi">Skor Tertinggi</string>
+    <string name="hasil_mhs_metric_rata_skor">Rata-rata Skor Akhir</string>
+    <string name="hasil_mhs_metric_rata_bobot">Rata-rata Bobot</string>
+    <string name="hasil_mhs_section_riwayat">Riwayat Pengerjaan</string>
+    <string name="hasil_mhs_riwayat_count">%1$d data</string>
+    <string name="hasil_mhs_riwayat_empty_title">Belum Ada Riwayat Nilai</string>
+    <string name="hasil_mhs_riwayat_empty_desc">Belum ada riwayat pengerjaan yang sesuai dengan filter saat ini.</string>
+    <string name="hasil_mhs_detail_title">Detail Hasil Challenge</string>
+    <string name="hasil_mhs_detail_modul_label">Modul</string>
+    <string name="hasil_mhs_detail_dosen_label">Dosen Pengampu</string>
+    <string name="hasil_mhs_detail_waktu_label">Terakhir Dikirim</string>
+    <string name="hasil_mhs_detail_score_label">Skor Akhir</string>
+
+
+    <!-- Beranda Mahasiswa -->
+    <string name="home_mhs_title">Beranda Mahasiswa</string>
+    <string name="home_mhs_subtitle">Portal belajar Questify</string>
+    <string name="home_mhs_logout">Keluar</string>
+    <string name="home_mhs_logout_title">Konfirmasi Keluar</string>
+    <string name="home_mhs_logout_message">Apakah Anda yakin ingin keluar dari akun Mahasiswa ini?</string>
+    <string name="home_mhs_greeting">Halo,</string>
+    <string name="home_mhs_fallback_name">Selamat Datang</string>
+    <string name="home_mhs_role_badge">MAHASISWA</string>
+    <string name="home_mhs_status_active">Aktif</string>
+    <string name="home_mhs_nim_label">NIM</string>
+    <string name="home_mhs_kelas_label">Kelas</string>
+    <string name="home_mhs_menu_section">Menu Pembelajaran</string>
+    <string name="home_mhs_menu_active_count">%1$d aktif</string>
+    <string name="home_mhs_badge_disabled">Segera Hadir</string>
+
+    <string name="home_mhs_menu_modul_title">Modul Pembelajaran</string>
+    <string name="home_mhs_menu_modul_desc">Baca daftar modul, lihat detail, dan unduh PDF untuk akses luring.</string>
+    <string name="home_mhs_menu_modul_tag">PDF</string>
+
+    <string name="home_mhs_menu_challenge_title">Challenge</string>
+    <string name="home_mhs_menu_challenge_desc">Kerjakan soal latihan pilihan ganda dari tiap modul.</string>
+    <string name="home_mhs_menu_challenge_disabled">Tersedia setelah layar Challenge disambungkan.</string>
+    <string name="home_mhs_menu_challenge_tag">Kuis</string>
+
+    <string name="home_mhs_menu_hasil_title">Hasil &amp; Progres</string>
+    <string name="home_mhs_menu_hasil_desc">Pantau riwayat skor, percobaan, dan predikat A–E Anda.</string>
+    <string name="home_mhs_menu_hasil_disabled">Tersedia setelah layar Hasil Challenge disambungkan.</string>
+    <string name="home_mhs_menu_hasil_tag">Laporan</string>
+
+    <string name="home_mhs_workflow_title">Alur Belajar</string>
+    <string name="home_mhs_workflow_step_1">Pelajari materi PDF melalui menu Modul Pembelajaran.</string>
+    <string name="home_mhs_workflow_step_2">Kerjakan soal pilihan ganda di menu Challenge tiap modul.</string>
+    <string name="home_mhs_workflow_step_3">Pantau skor akhir, percobaan, dan predikat di Hasil &amp; Progres.</string>
 
     <!-- Peran & Dasbor Sementara (Akan diganti di Fase 4 & 5) -->
     <string name="role_admin">ADMIN / TU</string>

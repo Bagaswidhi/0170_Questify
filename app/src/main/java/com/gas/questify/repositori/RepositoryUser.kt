@@ -1,9 +1,12 @@
 package com.gas.questify.repositori
 
 import com.gas.questify.apiservice.ServiceApiQuestify
+import com.gas.questify.modeldata.ApiResponse
 import com.gas.questify.modeldata.DataUser
+import com.gas.questify.modeldata.HasilImportUserCsv
 import com.gas.questify.modeldata.UserRequest
 import kotlinx.serialization.json.Json
+import okhttp3.MultipartBody
 
 interface RepositoryUser {
     suspend fun getAllUsers(search: String? = null, role: String? = null): List<DataUser>
@@ -11,6 +14,7 @@ interface RepositoryUser {
     suspend fun createUser(request: UserRequest): DataUser
     suspend fun updateUser(id: Int, request: UserRequest): String
     suspend fun deleteUser(id: Int): String
+    suspend fun importUsersCsv(file: MultipartBody.Part): ApiResponse<HasilImportUserCsv>
 }
 
 class JaringanRepositoryUser(
@@ -57,6 +61,14 @@ class JaringanRepositoryUser(
     override suspend fun deleteUser(id: Int): String {
         return try {
             serviceApi.deleteUser(id).message
+        } catch (e: Exception) {
+            throw Exception(parseApiError(e, json))
+        }
+    }
+
+    override suspend fun importUsersCsv(file: MultipartBody.Part): ApiResponse<HasilImportUserCsv> {
+        return try {
+            serviceApi.importUsersCsv(file)
         } catch (e: Exception) {
             throw Exception(parseApiError(e, json))
         }

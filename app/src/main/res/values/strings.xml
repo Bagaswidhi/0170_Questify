@@ -73,7 +73,7 @@
     <string name="cd_open_menu">Buka menu</string>
 
     <!-- Analitik Dosen -->
-    <string name="analitik_dosen_title">Analitik Kelas</string>
+    <string name="analitik_dosen_title">Dashboard Kelas</string>
     <string name="analitik_dosen_subtitle">Pantau skor, percobaan, dan distribusi predikat</string>
     <string name="analitik_dosen_filter_count">%1$d filter aktif</string>
     <string name="analitik_dosen_search_placeholder">Cari nama, NIM, challenge, atau modul…</string>
@@ -190,7 +190,7 @@
     <string name="home_dosen_menu_challenge_disabled">Tersedia setelah layar Kelola Challenge disambungkan.</string>
     <string name="home_dosen_menu_challenge_tag">Kuis</string>
 
-    <string name="home_dosen_menu_analitik_title">Analitik Kelas</string>
+    <string name="home_dosen_menu_analitik_title">Dashboard Kelas</string>
     <string name="home_dosen_menu_analitik_desc">Pantau progres skor dan sebaran predikat mahasiswa per kelas.</string>
     <string name="home_dosen_menu_analitik_disabled">Tersedia setelah layar Analitik Dosen disambungkan.</string>
     <string name="home_dosen_menu_analitik_tag">Laporan</string>
@@ -323,4 +323,44 @@
     <string name="placeholder_home_admin_desc">Modul manajemen pengguna terpusat (CRUDS Admin) siap dibangun pada Fase 4.</string>
     <string name="placeholder_home_dosen_desc">Modul pengelolaan materi PDF, challenge, dan analitik kelas siap dibangun pada Fase 4–5.</string>
     <string name="placeholder_home_mahasiswa_desc">Modul unduh PDF luring, pengerjaan challenge, dan riwayat nilai siap dibangun pada Fase 5.</string>
+
+    <!-- Import CSV Challenge -->
+    <string name="challenge_import_choice_title">Tambah Challenge</string>
+    <string name="challenge_import_choice_subtitle">Pilih cara membuat challenge baru:</string>
+    <string name="challenge_import_choice_manual_title">Tambah Manual</string>
+    <string name="challenge_import_choice_manual_desc">Buat challenge dan isi soal satu per satu melalui formulir</string>
+    <string name="challenge_import_choice_csv_title">Import dari File CSV</string>
+    <string name="challenge_import_choice_csv_desc">Buat 1 challenge baru beserta banyak soal sekaligus dari file .csv</string>
+
+    <string name="challenge_import_dialog_title">Import Challenge dari CSV</string>
+    <string name="challenge_import_guide_title">Format Kolom CSV</string>
+    <string name="challenge_import_guide_header">nomor_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci_jawaban</string>
+    <string name="challenge_import_guide_rules">• Pilih modul &amp; isi judul challenge di atas terlebih dahulu.\n• kolom nomor_soal opsional (kosong = diurutkan otomatis).\n• Opsi A–D wajib diisi, maks. 255 karakter, dan tidak boleh sama.\n• kunci_jawaban wajib A, B, C, atau D.\n• Baris tidak valid dilewati; soal valid tetap dibuat menjadi challenge baru.</string>
+    <string name="challenge_import_download_template">Unduh Template CSV</string>
+    <string name="challenge_import_pick_file">Pilih &amp; Import CSV</string>
+    <string name="challenge_import_template_saved">Template CSV berhasil disimpan.</string>
+    <string name="challenge_import_template_failed">Gagal menyimpan template CSV: %1$s</string>
+    <string name="challenge_import_loading">Sedang mengimpor soal challenge dari CSV…</string>
+
+    <string name="challenge_import_result_empty">File CSV Kosong</string>
+    <string name="challenge_import_result_success">Import Challenge Berhasil</string>
+    <string name="challenge_import_result_partial">Import Selesai dengan Peringatan</string>
+    <string name="challenge_import_result_failed">Semua Baris Gagal Diimpor</string>
+    <string name="challenge_import_stat_total">Total</string>
+    <string name="challenge_import_stat_success">Berhasil</string>
+    <string name="challenge_import_stat_failed">Gagal</string>
+    <string name="challenge_import_created_badge">Challenge Dibuat</string>
+    <string name="challenge_import_error_list_title">Detail Baris Gagal (%1$d)</string>
+    <string name="challenge_import_error_row_with_num">Baris %1$d • Soal #%2$s</string>
+    <string name="challenge_import_error_row_only">Baris %1$d</string>
+    <string name="challenge_import_edit_created">Edit Challenge</string>
+
+    <!-- Detail Distribusi Predikat Mahasiswa -->
+    <string name="hasil_mhs_distribusi_hint">Ketuk predikat untuk melihat daftar challenge</string>
+    <string name="hasil_mhs_distribusi_dialog_title">Predikat %1$s (%2$s)</string>
+    <string name="hasil_mhs_distribusi_dialog_subtitle">Rentang nilai %1$s • %2$d challenge</string>
+    <string name="hasil_mhs_distribusi_empty">Belum ada challenge dengan predikat ini.</string>
+    <string name="hasil_mhs_distribusi_item_meta">Skor %1$s • Percobaan %2$dx</string>
+    <string name="hasil_mhs_distribusi_tap_hint">Ketuk challenge untuk melihat detail hasil</string>
+
 </resources>

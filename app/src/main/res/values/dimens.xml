@@ -32,7 +32,7 @@
     <dimen name="badge_pad_v">4dp</dimen>
     <dimen name="dialog_margin_h">16dp</dimen>
     <dimen name="dialog_margin_v">24dp</dimen>
-    <dimen name="grade_label_width">36dp</dimen>
+    <dimen name="grade_label_width">52dp</dimen>
     <dimen name="grade_count_width">36dp</dimen>
     <dimen name="fab_bottom_clearance">88dp</dimen>
     <dimen name="chip_min_height">36dp</dimen>
@@ -45,4 +45,6 @@
     <dimen name="option_letter_size">32dp</dimen>
     <dimen name="result_score_circle_size">116dp</dimen>
     <dimen name="quiz_nav_chip_size">38dp</dimen>
+
+    <dimen name="import_error_list_max_height">220dp</dimen>
 </resources>

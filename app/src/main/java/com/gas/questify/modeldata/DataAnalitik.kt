@@ -77,7 +77,13 @@ data class ItemProgresChallenge(
 data class DataProgressMahasiswa(
     @SerialName("ringkasan") val ringkasan: RingkasanMahasiswa = RingkasanMahasiswa(),
     @SerialName("riwayat") val riwayat: List<ItemProgresChallenge> = emptyList()
-)
+
+){
+    fun riwayatByPredikat(predikat: String): List<ItemProgresChallenge> {
+        val target = predikat.trim().uppercase()
+        return riwayat.filter { it.predikat?.trim()?.uppercase() == target }
+    }
+}
 
 @Serializable
 data class RingkasanMahasiswa(

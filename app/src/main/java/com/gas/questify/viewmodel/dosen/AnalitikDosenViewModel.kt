@@ -209,7 +209,7 @@ class AnalitikDosenViewModel(
                 throw e
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                val pesan = e.message ?: "Gagal memuat analitik progres kelas."
+                val pesan = e.message ?: "Gagal memuat dashboard progres mahasiswa.."
                 if (isRefresh && sedangTampilData) {
                     _uiState.update {
                         it.copy(isRefreshing = false, pesanFeedback = pesan)
@@ -241,8 +241,17 @@ class AnalitikDosenViewModel(
             "D" to "Passing",
             "E" to "Poor"
         )
-        val DAFTAR_KELAS = ('A'..'Z').map { it.toString() }
-        private val KELAS_REGEX = Regex("^[A-Z]$")
+        val RENTANG_PREDIKAT = mapOf(
+            "A" to "≥ 80",
+            "AB" to "75–80",
+            "B" to "66–75",
+            "BC" to "61–65",
+            "C" to "50–60",
+            "D" to "35–50",
+            "E" to "< 35"
+        )
+        val DAFTAR_KELAS = ('A'..'F').map { it.toString() }
+        private val KELAS_REGEX = Regex("^[A-F]$")
         private const val DEBOUNCE_SEARCH_MS = 350L
     }
 }

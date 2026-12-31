@@ -553,7 +553,8 @@ private fun FilterAnalitikCard(
                             color = colorResource(R.color.questify_text_secondary)
                         )
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs)),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             item(key = "predikat_all") {
                                 SelectablePillChip(
@@ -568,6 +569,7 @@ private fun FilterAnalitikCard(
                             ) { predikat ->
                                 SelectablePillChip(
                                     label = predikat,
+                                    sublabel = AnalitikDosenViewModel.RENTANG_PREDIKAT[predikat],
                                     selected = uiState.selectedPredikat == predikat,
                                     onClick = {
                                         onPredikatChange(
@@ -847,13 +849,26 @@ private fun DistribusiPredikatCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
                     ) {
-                        Text(
-                            text = predikat,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = barColor,
-                            modifier = Modifier.width(dimensionResource(R.dimen.grade_label_width))
-                        )
+                        Column(
+                            modifier = Modifier.width(dimensionResource(R.dimen.grade_label_width)),
+                            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
+                        ) {
+                            Text(
+                                text = predikat,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = barColor,
+                                maxLines = 1
+                            )
+                            AnalitikDosenViewModel.RENTANG_PREDIKAT[predikat]?.let { rentang ->
+                                Text(
+                                    text = rentang,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorResource(R.color.questify_text_muted),
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -970,6 +985,7 @@ private fun ItemProgresCard(item: ItemProgresChallenge) {
     val labelPredikat = item.labelPredikat
         ?: AnalitikDosenViewModel.LABEL_PREDIKAT[predikat]
         ?: stringResource(R.string.common_empty_dash)
+    val rentangPredikat = AnalitikDosenViewModel.RENTANG_PREDIKAT[predikat]
     val predikatDisplay = if (predikat.isNotBlank()) {
         stringResource(R.string.analitik_dosen_predikat_format, predikat, labelPredikat)
     } else {
@@ -1023,6 +1039,7 @@ private fun ItemProgresCard(item: ItemProgresChallenge) {
 
                 BadgePill(
                     text = predikatDisplay,
+                    subtext = if (predikat.isNotBlank()) rentangPredikat else null,
                     bgColor = predikatBgColor(predikat),
                     borderColor = predikatBorderColor(predikat),
                     textColor = predikatTextColor(predikat)
@@ -1127,11 +1144,17 @@ private fun MiniStatColumn(label: String, value: String) {
 private fun SelectablePillChip(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    sublabel: String? = null
 ) {
+    val hasSublabel = !sublabel.isNullOrBlank()
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_pill)),
+        shape = RoundedCornerShape(
+            dimensionResource(
+                if (hasSublabel) R.dimen.corner_md else R.dimen.corner_pill
+            )
+        ),
         color = colorResource(
             if (selected) R.color.questify_chip_selected_bg else R.color.questify_chip_bg
         ),
@@ -1143,19 +1166,32 @@ private fun SelectablePillChip(
         ),
         modifier = Modifier.heightIn(min = dimensionResource(R.dimen.chip_min_height))
     ) {
-        Box(
+        Column(
             modifier = Modifier.padding(
                 horizontal = dimensionResource(R.dimen.spacing_md),
                 vertical = dimensionResource(R.dimen.badge_pad_v)
             ),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = colorResource(R.color.questify_text_primary)
+                color = colorResource(R.color.questify_text_primary),
+                maxLines = 1
             )
+            if (hasSublabel) {
+                Text(
+                    text = sublabel.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colorResource(
+                        if (selected) R.color.questify_text_secondary
+                        else R.color.questify_text_muted
+                    ),
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -1165,28 +1201,45 @@ private fun BadgePill(
     text: String,
     bgColor: Color,
     borderColor: Color,
-    textColor: Color
+    textColor: Color,
+    subtext: String? = null
 ) {
+    val hasSubtext = !subtext.isNullOrBlank()
     Surface(
-        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_pill)),
+        shape = RoundedCornerShape(
+            dimensionResource(
+                if (hasSubtext) R.dimen.corner_md else R.dimen.corner_pill
+            )
+        ),
         color = bgColor,
         border = BorderStroke(dimensionResource(R.dimen.stroke_thin), borderColor)
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = textColor,
+        Column(
             modifier = Modifier.padding(
                 horizontal = dimensionResource(R.dimen.badge_pad_h),
                 vertical = dimensionResource(R.dimen.badge_pad_v)
             ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (hasSubtext) {
+                Text(
+                    text = subtext.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
-
 @Composable
 private fun LoadingAnalitikCard() {
     Surface(

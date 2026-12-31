@@ -3,6 +3,7 @@ package com.gas.questify.viewmodel.admin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gas.questify.modeldata.DataUser
+import com.gas.questify.modeldata.HasilImportUserCsv
 import com.gas.questify.repositori.RepositoryUser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.MultipartBody
 
 sealed interface StatusKelolaUser {
     data object Loading : StatusKelolaUser
@@ -28,6 +30,9 @@ data class KelolaUserUiState(
     val selectedRole: String? = null, // null = Semua, atau "ADMIN", "DOSEN", "MAHASISWA"
     val userUntukDihapus: DataUser? = null,
     val isDeleting: Boolean = false,
+    val isImportingCsv: Boolean = false,
+    val hasilImportCsv: HasilImportUserCsv? = null,
+    val pesanHasilImportCsv: String? = null,
     val pesanFeedback: String? = null
 )
 
@@ -97,6 +102,59 @@ class KelolaUserViewModel(
                 }
             }
         }
+    }
+
+    fun importUsersCsv(filePart: MultipartBody.Part) {
+        if (_uiState.value.isImportingCsv) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isImportingCsv = true,
+                    hasilImportCsv = null,
+                    pesanHasilImportCsv = null
+                )
+            }
+            try {
+                val response = repositoryUser.importUsersCsv(filePart)
+                val hasil = response.data
+                    ?: throw Exception(
+                        response.message.ifBlank { "Respons hasil impor CSV tidak valid." }
+                    )
+
+                _uiState.update {
+                    it.copy(
+                        isImportingCsv = false,
+                        hasilImportCsv = hasil,
+                        pesanHasilImportCsv = response.message.takeIf { msg -> msg.isNotBlank() }
+                    )
+                }
+
+                if (hasil.berhasil > 0) {
+                    muatDaftarUser()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                _uiState.update {
+                    it.copy(
+                        isImportingCsv = false,
+                        pesanFeedback = e.message ?: "Gagal mengimpor file CSV."
+                    )
+                }
+            }
+        }
+    }
+
+    fun tutupHasilImportCsv() {
+        _uiState.update {
+            it.copy(hasilImportCsv = null, pesanHasilImportCsv = null)
+        }
+    }
+
+    fun tampilkanFeedback(pesan: String) {
+        _uiState.update { it.copy(pesanFeedback = pesan) }
     }
 
     fun konfirmasiHapusUser(user: DataUser, idAkunAktif: Int) {

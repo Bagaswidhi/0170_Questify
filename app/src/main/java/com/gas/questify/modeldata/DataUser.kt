@@ -33,3 +33,18 @@ data class UserRequest(
     @SerialName("nama_mhs") val namaMhs: String? = null,
     @SerialName("kelas") val kelas: String? = null
 )
+@Serializable
+data class DetailErrorImportUser(
+    @SerialName("baris") val baris: Int,
+    @SerialName("email") val email: String? = null,
+    @SerialName("nomor_induk") val nomorInduk: String? = null,
+    @SerialName("pesan") val pesan: String
+)
+
+@Serializable
+data class HasilImportUserCsv(
+    @SerialName("total_baris") val totalBaris: Int = 0,
+    @SerialName("berhasil") val berhasil: Int = 0,
+    @SerialName("gagal") val gagal: Int = 0,
+    @SerialName("errors") val errors: List<DetailErrorImportUser> = emptyList()
+)

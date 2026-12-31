@@ -9,6 +9,8 @@ import com.gas.questify.modeldata.DataModul
 import com.gas.questify.modeldata.DataProgressKelas
 import com.gas.questify.modeldata.DataProgressMahasiswa
 import com.gas.questify.modeldata.DataUser
+import com.gas.questify.modeldata.HasilImportChallengeCsv
+import com.gas.questify.modeldata.HasilImportUserCsv
 import com.gas.questify.modeldata.HasilSubmitChallenge
 import com.gas.questify.modeldata.LoginData
 import com.gas.questify.modeldata.LoginRequest
@@ -81,6 +83,12 @@ interface ServiceApiQuestify {
     suspend fun deleteUser(
         @Path("id") id: Int
     ): BaseResponse
+
+    @Multipart
+    @POST("api/users/import-csv")
+    suspend fun importUsersCsv(
+        @Part file: MultipartBody.Part
+    ): ApiResponse<HasilImportUserCsv>
 
     // ================= MODULS =================
     @GET("api/moduls")
@@ -156,6 +164,14 @@ interface ServiceApiQuestify {
         @Path("id") id: Int,
         @Body request: SubmitChallengeRequest
     ): ApiResponse<HasilSubmitChallenge>
+
+    @Multipart
+    @POST("api/challenges/import-csv")
+    suspend fun importChallengeCsv(
+        @Part("id_modul") idModul: RequestBody,
+        @Part("judul_challenge") judulChallenge: RequestBody,
+        @Part file: MultipartBody.Part
+    ): ApiResponse<HasilImportChallengeCsv>
 
     // ================= ANALYTICS =================
     @GET("api/analytics/progress")

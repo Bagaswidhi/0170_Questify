@@ -32,6 +32,7 @@ data class HasilChallengeUiState(
     val selectedModulId: Int? = null,
     val modulsTersedia: List<DataModul> = emptyList(),
     val hasilTerpilih: ItemProgresChallenge? = null,
+    val predikatTerpilih: String? = null,
     val pesanFeedback: String? = null
 )
 
@@ -153,6 +154,25 @@ class HasilChallengeViewModel(
         _uiState.update { it.copy(hasilTerpilih = null) }
     }
 
+    fun pilihPredikat(predikat: String) {
+        val normalized = predikat.trim().uppercase()
+        if (normalized !in URUTAN_PREDIKAT) return
+        _uiState.update { it.copy(predikatTerpilih = normalized) }
+    }
+
+    fun tutupDialogPredikat() {
+        _uiState.update { it.copy(predikatTerpilih = null) }
+    }
+
+    fun bukaDetailDariPredikat(item: ItemProgresChallenge) {
+        _uiState.update {
+            it.copy(
+                predikatTerpilih = null,
+                hasilTerpilih = item
+            )
+        }
+    }
+
     fun bersihkanFeedback() {
         _uiState.update { it.copy(pesanFeedback = null) }
     }
@@ -168,6 +188,15 @@ class HasilChallengeViewModel(
             "C" to "Satisfactory",
             "D" to "Passing",
             "E" to "Poor"
+        )
+        val RENTANG_PREDIKAT = mapOf(
+            "A" to "≥ 80",
+            "AB" to "75–80",
+            "B" to "66–75",
+            "BC" to "61–65",
+            "C" to "50–60",
+            "D" to "35–50",
+            "E" to "< 35"
         )
         private const val DEBOUNCE_SEARCH_MS = 350L
     }

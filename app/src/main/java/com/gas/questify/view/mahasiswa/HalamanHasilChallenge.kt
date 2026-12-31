@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AssignmentTurnedIn
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Close
@@ -208,7 +209,8 @@ fun HalamanHasilChallenge(
 
                             item(key = "distribusi_hasil_mhs") {
                                 DistribusiPredikatHasilCard(
-                                    distribusi = data.ringkasan.distribusiPredikat
+                                    distribusi = data.ringkasan.distribusiPredikat,
+                                    onPredikatClick = viewModel::pilihPredikat
                                 )
                             }
 
@@ -260,6 +262,17 @@ fun HalamanHasilChallenge(
                     }
                 }
             }
+        }
+
+        val dataSukses = (uiState.status as? StatusHasilChallenge.Success)?.data
+        val predikatAktif = uiState.predikatTerpilih
+        if (predikatAktif != null && dataSukses != null) {
+            DialogDaftarPredikatChallenge(
+                predikat = predikatAktif,
+                semuaRiwayat = dataSukses.riwayat,
+                onDismiss = viewModel::tutupDialogPredikat,
+                onChallengeSelect = viewModel::bukaDetailDariPredikat
+            )
         }
 
         uiState.hasilTerpilih?.let { itemTerpilih ->
@@ -658,7 +671,10 @@ private fun HasilKpiCard(
 }
 
 @Composable
-private fun DistribusiPredikatHasilCard(distribusi: Map<String, Int>) {
+private fun DistribusiPredikatHasilCard(
+    distribusi: Map<String, Int>,
+    onPredikatClick: (String) -> Unit
+) {
     val maxCount = (HasilChallengeViewModel.URUTAN_PREDIKAT.maxOfOrNull { distribusi[it] ?: 0 } ?: 0)
         .coerceAtLeast(1)
 
@@ -677,72 +693,284 @@ private fun DistribusiPredikatHasilCard(distribusi: Map<String, Int>) {
                 .padding(dimensionResource(R.dimen.spacing_md)),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.BarChart,
-                    contentDescription = null,
-                    tint = colorResource(R.color.questify_text_primary),
-                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BarChart,
+                        contentDescription = null,
+                        tint = colorResource(R.color.questify_text_primary),
+                        modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                    )
+                    Text(
+                        text = stringResource(R.string.analitik_dosen_section_distribusi),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorResource(R.color.questify_text_primary)
+                    )
+                }
                 Text(
-                    text = stringResource(R.string.analitik_dosen_section_distribusi),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorResource(R.color.questify_text_primary)
+                    text = stringResource(R.string.hasil_mhs_distribusi_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_muted)
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))) {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))) {
                 HasilChallengeViewModel.URUTAN_PREDIKAT.forEach { predikat ->
                     val count = distribusi[predikat] ?: 0
+                    val canClick = count > 0
                     val fraction = (count.toFloat() / maxCount.toFloat()).coerceIn(0f, 1f)
                     val barColor = hasilPredikatText(predikat)
 
-                    Row(
+                    Surface(
+                        onClick = { onPredikatClick(predikat) },
+                        enabled = canClick,
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        color = Color.Transparent
                     ) {
-                        Text(
-                            text = predikat,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = barColor,
-                            modifier = Modifier.width(dimensionResource(R.dimen.grade_label_width))
-                        )
-                        Box(
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(dimensionResource(R.dimen.bar_height_sm))
-                                .clip(RoundedCornerShape(dimensionResource(R.dimen.corner_pill)))
-                                .background(colorResource(R.color.questify_bar_track))
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = dimensionResource(R.dimen.spacing_xs),
+                                    vertical = dimensionResource(R.dimen.spacing_xs)
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(
+                                dimensionResource(R.dimen.spacing_sm)
+                            )
                         ) {
-                            if (fraction > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth(fraction)
-                                        .clip(RoundedCornerShape(dimensionResource(R.dimen.corner_pill)))
-                                        .background(barColor)
+                            Column(
+                                modifier = Modifier.width(dimensionResource(R.dimen.grade_label_width)),
+                                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
+                            ) {
+                                Text(
+                                    text = predikat,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = barColor,
+                                    maxLines = 1
                                 )
+                                HasilChallengeViewModel.RENTANG_PREDIKAT[predikat]?.let { rentang ->
+                                    Text(
+                                        text = rentang,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorResource(R.color.questify_text_muted),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(dimensionResource(R.dimen.bar_height_sm))
+                                    .clip(RoundedCornerShape(dimensionResource(R.dimen.corner_pill)))
+                                    .background(colorResource(R.color.questify_bar_track))
+                            ) {
+                                if (fraction > 0f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(fraction)
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    dimensionResource(R.dimen.corner_pill)
+                                                )
+                                            )
+                                            .background(barColor)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.analitik_dosen_distribusi_count, count),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorResource(
+                                    if (canClick) R.color.questify_text_primary
+                                    else R.color.questify_text_muted
+                                ),
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(dimensionResource(R.dimen.grade_count_width))
+                            )
+                            if (canClick) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.cd_open_menu),
+                                    tint = barColor,
+                                    modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.size(dimensionResource(R.dimen.icon_xs)))
                             }
                         }
-                        Text(
-                            text = stringResource(R.string.analitik_dosen_distribusi_count, count),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorResource(R.color.questify_text_primary),
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.width(dimensionResource(R.dimen.grade_count_width))
-                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DialogDaftarPredikatChallenge(
+    predikat: String,
+    semuaRiwayat: List<ItemProgresChallenge>,
+    onDismiss: () -> Unit,
+    onChallengeSelect: (ItemProgresChallenge) -> Unit
+) {
+    val daftarChallenge = remember(semuaRiwayat, predikat) {
+        semuaRiwayat.filter {
+            it.predikat.orEmpty().trim().uppercase() == predikat
+        }
+    }
+    val labelPredikat = daftarChallenge.firstOrNull()?.labelPredikat
+        ?: HasilChallengeViewModel.LABEL_PREDIKAT[predikat]
+        ?: stringResource(R.string.common_empty_dash)
+    val rentangPredikat = HasilChallengeViewModel.RENTANG_PREDIKAT[predikat]
+        ?: stringResource(R.string.common_empty_dash)
+    val accentColor = hasilPredikatText(predikat)
+
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        titleContentColor = colorResource(R.color.questify_text_primary),
+        textContentColor = colorResource(R.color.questify_text_secondary),
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))) {
+                Text(
+                    text = stringResource(
+                        R.string.hasil_mhs_distribusi_dialog_title,
+                        predikat,
+                        labelPredikat
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = accentColor
+                )
+                Text(
+                    text = stringResource(
+                        R.string.hasil_mhs_distribusi_dialog_subtitle,
+                        rentangPredikat,
+                        daftarChallenge.size
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_secondary)
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+            ) {
+                if (daftarChallenge.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.hasil_mhs_distribusi_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorResource(R.color.questify_text_secondary)
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.hasil_mhs_distribusi_tap_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorResource(R.color.questify_text_muted)
+                    )
+
+                    daftarChallenge.forEach { item ->
+                        Surface(
+                            onClick = { onChallengeSelect(item) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            color = colorResource(R.color.questify_input_bg),
+                            border = BorderStroke(
+                                dimensionResource(R.dimen.stroke_thin),
+                                colorResource(R.color.questify_glass_border)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(dimensionResource(R.dimen.spacing_sm)),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    dimensionResource(R.dimen.spacing_sm)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        dimensionResource(R.dimen.spacing_xxs)
+                                    )
+                                ) {
+                                    Text(
+                                        text = item.judulChallenge,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorResource(R.color.questify_text_primary),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = item.judulModul,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorResource(R.color.questify_text_secondary),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.hasil_mhs_distribusi_item_meta,
+                                            formatDecimalHasil(item.skorAkhir),
+                                            item.jumlahPercobaan
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = accentColor
+                                    )
+                                    if (item.isFirstAttemptA) {
+                                        HasilBadgePill(
+                                            text = stringResource(
+                                                R.string.analitik_dosen_badge_first_attempt_a
+                                            ),
+                                            bgColor = colorResource(
+                                                R.color.questify_badge_first_attempt_bg
+                                            ),
+                                            borderColor = colorResource(
+                                                R.color.questify_badge_first_attempt_border
+                                            ),
+                                            textColor = colorResource(
+                                                R.color.questify_badge_first_attempt_text
+                                            )
+                                        )
+                                    }
+                                }
+
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = stringResource(R.string.cd_open_menu),
+                                    tint = colorResource(R.color.questify_text_secondary),
+                                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.common_close),
+                    color = colorResource(R.color.questify_text_primary)
+                )
+            }
+        }
+    )
 }
 
 @Composable
@@ -754,11 +982,13 @@ private fun RiwayatHasilMhsCard(
     val labelPredikat = item.labelPredikat
         ?: HasilChallengeViewModel.LABEL_PREDIKAT[predikat]
         ?: stringResource(R.string.common_empty_dash)
+    val rentangPredikat = HasilChallengeViewModel.RENTANG_PREDIKAT[predikat]
     val predikatDisplay = if (predikat.isNotBlank()) {
         stringResource(R.string.analitik_dosen_predikat_format, predikat, labelPredikat)
     } else {
         stringResource(R.string.common_empty_dash)
     }
+
 
     Surface(
         onClick = onClick,
@@ -816,6 +1046,7 @@ private fun RiwayatHasilMhsCard(
 
                 HasilBadgePill(
                     text = predikatDisplay,
+                    subtext = if (predikat.isNotBlank()) rentangPredikat else null,
                     bgColor = hasilPredikatBg(predikat),
                     borderColor = hasilPredikatBorder(predikat),
                     textColor = hasilPredikatText(predikat)
@@ -895,6 +1126,7 @@ private fun DialogDetailHasilChallenge(
         ?: HasilChallengeViewModel.LABEL_PREDIKAT[predikat]
         ?: stringResource(R.string.common_empty_dash)
     val accentColor = hasilPredikatText(predikat)
+    val rentangPredikat = HasilChallengeViewModel.RENTANG_PREDIKAT[predikat]
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -937,7 +1169,7 @@ private fun DialogDetailHasilChallenge(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.hasil_mhs_detail_score_label),
                                 style = MaterialTheme.typography.labelSmall,
@@ -951,12 +1183,14 @@ private fun DialogDetailHasilChallenge(
                             )
                         }
                         if (predikat.isNotBlank()) {
+                            Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_sm)))
                             HasilBadgePill(
                                 text = stringResource(
                                     R.string.analitik_dosen_predikat_format,
                                     predikat,
                                     labelPredikat
                                 ),
+                                subtext = rentangPredikat,
                                 bgColor = colorResource(R.color.questify_dialog_surface),
                                 borderColor = hasilPredikatBorder(predikat),
                                 textColor = accentColor
@@ -1117,28 +1351,45 @@ private fun HasilBadgePill(
     text: String,
     bgColor: Color,
     borderColor: Color,
-    textColor: Color
+    textColor: Color,
+    subtext: String? = null
 ) {
+    val hasSubtext = !subtext.isNullOrBlank()
     Surface(
-        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_pill)),
+        shape = RoundedCornerShape(
+            dimensionResource(
+                if (hasSubtext) R.dimen.corner_md else R.dimen.corner_pill
+            )
+        ),
         color = bgColor,
         border = BorderStroke(dimensionResource(R.dimen.stroke_thin), borderColor)
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier.padding(
                 horizontal = dimensionResource(R.dimen.badge_pad_h),
                 vertical = dimensionResource(R.dimen.badge_pad_v)
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-        )
+            if (hasSubtext) {
+                Text(
+                    text = subtext.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
-
 @Composable
 private fun LoadingHasilMhsCard() {
     Surface(

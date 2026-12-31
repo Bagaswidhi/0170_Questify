@@ -1,11 +1,16 @@
 package com.gas.questify.repositori
 
 import com.gas.questify.apiservice.ServiceApiQuestify
+import com.gas.questify.modeldata.ApiResponse
 import com.gas.questify.modeldata.ChallengeRequest
 import com.gas.questify.modeldata.DataChallenge
+import com.gas.questify.modeldata.HasilImportChallengeCsv
 import com.gas.questify.modeldata.HasilSubmitChallenge
 import com.gas.questify.modeldata.SubmitChallengeRequest
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 interface RepositoryChallenge {
     suspend fun getAllChallenges(
@@ -13,6 +18,12 @@ interface RepositoryChallenge {
         search: String? = null,
         nidn: String? = null
     ): List<DataChallenge>
+
+    suspend fun importChallengeCsv(
+        idModul: Int,
+        judulChallenge: String,
+        file: MultipartBody.Part
+    ): ApiResponse<HasilImportChallengeCsv>
 
     suspend fun getChallengeById(id: Int): DataChallenge
     suspend fun createChallenge(request: ChallengeRequest): DataChallenge
@@ -86,6 +97,23 @@ class JaringanRepositoryChallenge(
         return try {
             val response = serviceApi.submitChallenge(id, request)
             response.data ?: throw Exception(response.message.ifBlank { "Gagal mengirim jawaban challenge." })
+        } catch (e: Exception) {
+            throw Exception(parseApiError(e, json))
+        }
+    }
+    override suspend fun importChallengeCsv(
+        idModul: Int,
+        judulChallenge: String,
+        file: MultipartBody.Part
+    ): ApiResponse<HasilImportChallengeCsv> {
+        return try {
+            val idModulBody = idModul.toString().toRequestBody("text/plain".toMediaType())
+            val judulBody = judulChallenge.trim().toRequestBody("text/plain".toMediaType())
+            serviceApi.importChallengeCsv(
+                idModul = idModulBody,
+                judulChallenge = judulBody,
+                file = file
+            )
         } catch (e: Exception) {
             throw Exception(parseApiError(e, json))
         }

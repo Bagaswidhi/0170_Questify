@@ -26,6 +26,9 @@ data class DetailModulUiState(
     val status: StatusDetailModul = StatusDetailModul.Loading,
     val isRefreshing: Boolean = false,
     val localFile: File? = null,
+    val previewFile: File? = null,
+    val isLoadingPreview: Boolean = false,
+    val tampilkanDialogPreview: Boolean = false,
     val isDownloading: Boolean = false,
     val tampilkanDialogHapus: Boolean = false,
     val isDeleting: Boolean = false,
@@ -34,6 +37,9 @@ data class DetailModulUiState(
 ) {
     val isTersimpanLuring: Boolean
         get() = localFile != null
+
+    val activePreviewFile: File?
+        get() = localFile ?: previewFile
 }
 
 class DetailModulViewModel(
@@ -47,6 +53,7 @@ class DetailModulViewModel(
     val uiState: StateFlow<DetailModulUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var previewJob: Job? = null
 
     init {
         muatDetail()
@@ -67,6 +74,8 @@ class DetailModulViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val sedangTampilData = _uiState.value.status is StatusDetailModul.Success
+            val modulLama = (_uiState.value.status as? StatusDetailModul.Success)?.modul
+
             if (isRefresh && sedangTampilData) {
                 _uiState.update { it.copy(isRefreshing = true) }
             } else {
@@ -78,10 +87,18 @@ class DetailModulViewModel(
             try {
                 val modul = repositoryModul.getModulById(targetId)
                 val fileLokal = repositoryModul.getLocalModulFile(modul)
+                val fileBerubah = modulLama != null && modulLama.namaFile != modul.namaFile
+                if (fileBerubah) {
+                    previewJob?.cancel()
+                    repositoryModul.deletePreviewModulFile(modul.idModul)
+                }
                 _uiState.update {
                     it.copy(
                         status = StatusDetailModul.Success(modul),
                         localFile = fileLokal,
+                        previewFile = if (fileBerubah) null else it.previewFile,
+                        isLoadingPreview = if (fileBerubah) false else it.isLoadingPreview,
+                        tampilkanDialogPreview = if (fileBerubah) false else it.tampilkanDialogPreview,
                         isRefreshing = false
                     )
                 }
@@ -111,18 +128,77 @@ class DetailModulViewModel(
         _uiState.update { it.copy(localFile = repositoryModul.getLocalModulFile(modul)) }
     }
 
+    fun bukaPreviewModul() {
+        val state = _uiState.value
+        val modul = (state.status as? StatusDetailModul.Success)?.modul ?: return
+
+        // Jika file luring sudah ada, langsung buka tanpa mengunduh ulang
+        val existingLocal = state.localFile?.takeIf { it.exists() && it.length() > 0L }
+        if (existingLocal != null) {
+            _uiState.update { it.copy(tampilkanDialogPreview = true) }
+            return
+        }
+
+        // Jika cache pratinjau masih ada, langsung buka tanpa mengunduh ulang
+        val existingPreview = state.previewFile?.takeIf { it.exists() && it.length() > 0L }
+        if (existingPreview != null) {
+            _uiState.update { it.copy(tampilkanDialogPreview = true) }
+            return
+        }
+
+        if (state.isLoadingPreview) return
+
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingPreview = true, pesanFeedback = null) }
+            try {
+                val file = repositoryModul.downloadModulForPreview(modul)
+                _uiState.update {
+                    it.copy(
+                        isLoadingPreview = false,
+                        previewFile = file,
+                        tampilkanDialogPreview = true
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                _uiState.update {
+                    it.copy(
+                        isLoadingPreview = false,
+                        pesanFeedback = e.message ?: "Gagal memuat pratinjau PDF modul."
+                    )
+                }
+            }
+        }
+    }
+
+    fun tutupPreviewModul() {
+        _uiState.update { it.copy(tampilkanDialogPreview = false) }
+    }
+
     fun unduhModul() {
         val modul = (_uiState.value.status as? StatusDetailModul.Success)?.modul ?: return
         if (_uiState.value.isDownloading) return
 
+        previewJob?.cancel()
         viewModelScope.launch {
-            _uiState.update { it.copy(isDownloading = true, pesanFeedback = null) }
+            _uiState.update {
+                it.copy(
+                    isDownloading = true,
+                    isLoadingPreview = false,
+                    pesanFeedback = null
+                )
+            }
             try {
                 val file = repositoryModul.downloadModulToLocal(modul)
+                repositoryModul.deletePreviewModulFile(modul.idModul)
                 _uiState.update {
                     it.copy(
                         isDownloading = false,
                         localFile = file,
+                        previewFile = null,
                         pesanFeedback = "Modul berhasil diunduh untuk dibaca luring."
                     )
                 }
@@ -133,7 +209,7 @@ class DetailModulViewModel(
                 _uiState.update {
                     it.copy(
                         isDownloading = false,
-                        pesanFeedback = e.message ?: "Gagal mengunduh berkas PDF modul."
+                        pesanFeedback = e.message ?: "Gagal mengunduh PDF modul."
                     )
                 }
             }
@@ -180,15 +256,20 @@ class DetailModulViewModel(
             return
         }
 
+        previewJob?.cancel()
         viewModelScope.launch {
             _uiState.update { it.copy(isDeleting = true) }
             try {
                 val pesan = repositoryModul.deleteModul(targetId)
+                repositoryModul.deletePreviewModulFile(targetId)
                 _uiState.update {
                     it.copy(
                         isDeleting = false,
                         tampilkanDialogHapus = false,
+                        tampilkanDialogPreview = false,
+                        isLoadingPreview = false,
                         localFile = null,
+                        previewFile = null,
                         isHapusBerhasil = true,
                         pesanFeedback = pesan.ifBlank { "Modul berhasil dihapus." }
                     )
@@ -214,6 +295,11 @@ class DetailModulViewModel(
 
     fun resetStatusHapus() {
         _uiState.update { it.copy(isHapusBerhasil = false, pesanFeedback = null) }
+    }
+
+    override fun onCleared() {
+        modulId?.let { repositoryModul.deletePreviewModulFile(it) }
+        super.onCleared()
     }
 
     companion object {

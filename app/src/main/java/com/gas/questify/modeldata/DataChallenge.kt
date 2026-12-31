@@ -120,3 +120,19 @@ data class HasilSubmitChallenge(
     val isFirstAttemptA: Boolean
         get() = jumlahPercobaan == 1 && predikat == "A"
 }
+@Serializable
+data class DetailErrorImportSoal(
+    @SerialName("baris") val baris: Int,
+    @SerialName("nomor_soal") val nomorSoal: String? = null,
+    @SerialName("pertanyaan") val pertanyaan: String? = null,
+    @SerialName("pesan") val pesan: String
+)
+
+@Serializable
+data class HasilImportChallengeCsv(
+    @SerialName("challenge") val challenge: DataChallenge? = null,
+    @SerialName("total_baris") val totalBaris: Int = 0,
+    @SerialName("berhasil") val berhasil: Int = 0,
+    @SerialName("gagal") val gagal: Int = 0,
+    @SerialName("errors") val errors: List<DetailErrorImportSoal> = emptyList()
+)

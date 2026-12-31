@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.gas.questify.modeldata.ChallengeRequest
 import com.gas.questify.modeldata.DataChallenge
 import com.gas.questify.modeldata.DataModul
+import com.gas.questify.modeldata.HasilImportChallengeCsv
 import com.gas.questify.modeldata.SoalChallengeRequest
 import com.gas.questify.repositori.RepositoryChallenge
 import com.gas.questify.repositori.RepositoryModul
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.MultipartBody
 
 sealed interface StatusKelolaChallenge {
     data object Loading : StatusKelolaChallenge
@@ -81,6 +83,19 @@ data class FormChallengeState(
         get() = editingChallengeId != null
 }
 
+data class ImportCsvChallengeState(
+    val isDialogPilihTerbuka: Boolean = false,
+    val isDialogCsvTerbuka: Boolean = false,
+    val idModulTerpilih: Int? = null,
+    val judulChallenge: String = "",
+    val idModulError: String? = null,
+    val judulError: String? = null,
+    val fileError: String? = null,
+    val isImporting: Boolean = false,
+    val hasilImport: HasilImportChallengeCsv? = null,
+    val pesanHasilImport: String? = null
+)
+
 data class KelolaChallengeUiState(
     val status: StatusKelolaChallenge = StatusKelolaChallenge.Loading,
     val isRefreshing: Boolean = false,
@@ -100,7 +115,10 @@ data class KelolaChallengeUiState(
     val challengeUntukDihapus: DataChallenge? = null,
     val isDeleting: Boolean = false,
 
-    val pesanFeedback: String? = null
+    val pesanFeedback: String? = null,
+
+    // Import CSV
+    val importCsv: ImportCsvChallengeState = ImportCsvChallengeState(),
 )
 
 class KelolaChallengeViewModel(
@@ -635,6 +653,218 @@ class KelolaChallengeViewModel(
                 )
             )
         }
+    }
+
+    // ================= IMPORT CSV CHALLENGE =================
+    fun bukaDialogPilihanTambah() {
+        if (_uiState.value.importCsv.isImporting) return
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(isDialogPilihTerbuka = true)
+            )
+        }
+    }
+
+    fun tutupDialogPilihanTambah() {
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(isDialogPilihTerbuka = false)
+            )
+        }
+    }
+
+    fun pilihTambahManual() {
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(isDialogPilihTerbuka = false)
+            )
+        }
+        bukaFormTambah()
+    }
+
+    fun bukaDialogImportCsv() {
+        if (_uiState.value.importCsv.isImporting) return
+        if (_uiState.value.modulsTersedia.isEmpty()) {
+            muatDaftarModul()
+        }
+        val modulDefault = _uiState.value.selectedModulId
+        _uiState.update {
+            it.copy(
+                importCsv = ImportCsvChallengeState(
+                    isDialogCsvTerbuka = true,
+                    idModulTerpilih = modulDefault
+                )
+            )
+        }
+    }
+
+    fun tutupDialogImportCsv() {
+        if (_uiState.value.importCsv.isImporting) return
+        _uiState.update { it.copy(importCsv = ImportCsvChallengeState()) }
+    }
+
+    fun onImportModulChange(idModul: Int) {
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(
+                    idModulTerpilih = idModul,
+                    idModulError = null,
+                    fileError = null
+                )
+            )
+        }
+    }
+
+    fun onImportJudulChange(value: String) {
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(
+                    judulChallenge = value,
+                    judulError = null,
+                    fileError = null
+                )
+            )
+        }
+    }
+
+    /**
+     * Dipanggil sebelum membuka file picker.
+     * Mengembalikan true jika Modul & Judul Challenge sudah valid.
+     */
+    fun siapkanPilihFileCsv(): Boolean {
+        val state = _uiState.value.importCsv
+        val (idModulErr, judulErr) = validasiHeaderImport(state.idModulTerpilih, state.judulChallenge)
+        if (idModulErr != null || judulErr != null) {
+            _uiState.update {
+                it.copy(
+                    importCsv = it.importCsv.copy(
+                        idModulError = idModulErr,
+                        judulError = judulErr
+                    )
+                )
+            }
+            return false
+        }
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(
+                    idModulError = null,
+                    judulError = null,
+                    fileError = null
+                )
+            )
+        }
+        return true
+    }
+
+    fun setErrorFileCsv(pesan: String) {
+        _uiState.update {
+            it.copy(
+                importCsv = it.importCsv.copy(fileError = pesan)
+            )
+        }
+    }
+
+    fun importChallengeCsv(filePart: MultipartBody.Part) {
+        val importState = _uiState.value.importCsv
+        if (importState.isImporting) return
+
+        val (idModulErr, judulErr) = validasiHeaderImport(
+            importState.idModulTerpilih,
+            importState.judulChallenge
+        )
+        val idModul = importState.idModulTerpilih
+        if (idModulErr != null || judulErr != null || idModul == null) {
+            _uiState.update {
+                it.copy(
+                    importCsv = it.importCsv.copy(
+                        isDialogCsvTerbuka = true,
+                        idModulError = idModulErr,
+                        judulError = judulErr
+                    )
+                )
+            }
+            return
+        }
+
+        val judulBersih = importState.judulChallenge.trim()
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    importCsv = it.importCsv.copy(
+                        isDialogCsvTerbuka = false,
+                        isImporting = true,
+                        fileError = null,
+                        hasilImport = null,
+                        pesanHasilImport = null
+                    )
+                )
+            }
+            try {
+                val response = repositoryChallenge.importChallengeCsv(
+                    idModul = idModul,
+                    judulChallenge = judulBersih,
+                    file = filePart
+                )
+                val hasil = response.data
+                    ?: throw Exception(response.message.ifBlank { "Respons import CSV kosong." })
+
+                _uiState.update {
+                    it.copy(
+                        importCsv = it.importCsv.copy(
+                            isImporting = false,
+                            hasilImport = hasil,
+                            pesanHasilImport = response.message.takeIf { msg -> msg.isNotBlank() }
+                        )
+                    )
+                }
+
+                if (hasil.berhasil > 0) {
+                    muatDaftarChallenge()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                // Buka kembali dialog agar dosen tidak perlu mengetik ulang modul & judul
+                _uiState.update {
+                    it.copy(
+                        importCsv = it.importCsv.copy(
+                            isImporting = false,
+                            isDialogCsvTerbuka = true,
+                            fileError = e.message ?: "Gagal mengimpor file CSV challenge."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun tutupHasilImportCsv() {
+        _uiState.update { it.copy(importCsv = ImportCsvChallengeState()) }
+    }
+
+    fun editChallengeDariHasilImport(challenge: DataChallenge, nidnDosenAktif: String) {
+        _uiState.update { it.copy(importCsv = ImportCsvChallengeState()) }
+        bukaFormEdit(challenge, nidnDosenAktif)
+    }
+
+    private fun validasiHeaderImport(idModul: Int?, rawJudul: String): Pair<String?, String?> {
+        val idModulErr = if (idModul == null || idModul <= 0) {
+            "Modul pembelajaran wajib dipilih."
+        } else {
+            null
+        }
+        val judulTrim = rawJudul.trim()
+        val judulErr = when {
+            judulTrim.isEmpty() -> "Judul challenge wajib diisi."
+            judulTrim.length > MAX_JUDUL_LENGTH -> "Judul challenge maksimal $MAX_JUDUL_LENGTH karakter."
+            !JUDUL_CHALLENGE_REGEX.matches(judulTrim) ->
+                "Judul challenge hanya boleh berisi huruf, angka, dan spasi tunggal (tanpa simbol)."
+            else -> null
+        }
+        return idModulErr to judulErr
     }
 
     private fun validasiForm(form: FormChallengeState): FormChallengeError {

@@ -1,5 +1,10 @@
 package com.gas.questify.view.dosen
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,14 +25,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
@@ -35,7 +44,9 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,10 +73,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -78,17 +91,29 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gas.questify.R
+
 import com.gas.questify.modeldata.DataChallenge
 import com.gas.questify.modeldata.DataModul
+import com.gas.questify.modeldata.DetailErrorImportSoal
+import com.gas.questify.modeldata.HasilImportChallengeCsv
 import com.gas.questify.modeldata.SoalChallenge
 import com.gas.questify.view.QuestifyGradientBackground
 import com.gas.questify.viewmodel.PenyediaViewModel
 import com.gas.questify.viewmodel.dosen.DraftSoalChallenge
 import com.gas.questify.viewmodel.dosen.DraftSoalError
 import com.gas.questify.viewmodel.dosen.FormChallengeState
+import com.gas.questify.viewmodel.dosen.ImportCsvChallengeState
 import com.gas.questify.viewmodel.dosen.KelolaChallengeUiState
 import com.gas.questify.viewmodel.dosen.KelolaChallengeViewModel
 import com.gas.questify.viewmodel.dosen.StatusKelolaChallenge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
+import kotlin.onSuccess
 
 @Composable
 fun HalamanKelolaChallenge(
@@ -99,6 +124,52 @@ fun HalamanKelolaChallenge(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val templateSavedMsg = stringResource(R.string.challenge_import_template_saved)
+
+    val simpanTemplateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val hasil = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(TEMPLATE_CHALLENGE_CSV_CONTENT.toByteArray(Charsets.UTF_8))
+                    } ?: error("Tidak dapat membuka lokasi penyimpanan.")
+                }
+            }
+            hasil.onSuccess {
+                snackbarHostState.showSnackbar(templateSavedMsg)
+            }.onFailure { err ->
+                snackbarHostState.showSnackbar(
+                    context.getString(
+                        R.string.challenge_import_template_failed,
+                        err.message ?: "Error tidak diketahui"
+                    )
+                )
+            }
+        }
+    }
+
+    val pilihCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val hasilPart = withContext(Dispatchers.IO) {
+                bacaChallengeCsvSebagaiMultipart(context, uri)
+            }
+            hasilPart.onSuccess { part ->
+                viewModel.importChallengeCsv(part)
+            }.onFailure { err ->
+                viewModel.setErrorFileCsv(err.message ?: "Gagal membaca file CSV.")
+            }
+        }
+    }
 
     LaunchedEffect(uiState.pesanFeedback) {
         val pesan = uiState.pesanFeedback ?: return@LaunchedEffect
@@ -115,7 +186,7 @@ fun HalamanKelolaChallenge(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             floatingActionButton = {
                 ExtendedFloatingActionButton(
-                    onClick = { viewModel.bukaFormTambah() },
+                    onClick = { viewModel.bukaDialogPilihanTambah() },
                     containerColor = colorResource(R.color.questify_primary),
                     contentColor = colorResource(R.color.questify_text_primary),
                     icon = {
@@ -201,7 +272,7 @@ fun HalamanKelolaChallenge(
                                 EmptyChallengeCard(
                                     hasFilter = hasFilter,
                                     onResetFilter = viewModel::resetFilter,
-                                    onCreateClick = { viewModel.bukaFormTambah() }
+                                    onCreateClick = { viewModel.bukaDialogPilihanTambah() }
                                 )
                             }
                         }
@@ -275,6 +346,61 @@ fun HalamanKelolaChallenge(
                 isDeleting = uiState.isDeleting,
                 onDismiss = viewModel::batalHapusChallenge,
                 onConfirm = { viewModel.eksekusiHapusChallenge(nidnDosenAktif) }
+            )
+        }
+        // Dialog Pilihan: Tambah Manual vs Import CSV
+        if (uiState.importCsv.isDialogPilihTerbuka) {
+            DialogPilihanTambahChallenge(
+                onDismiss = viewModel::tutupDialogPilihanTambah,
+                onPilihManual = viewModel::pilihTambahManual,
+                onPilihCsv = viewModel::bukaDialogImportCsv
+            )
+        }
+
+        // Dialog Form Import CSV Challenge
+        if (uiState.importCsv.isDialogCsvTerbuka) {
+            DialogImportCsvChallenge(
+                state = uiState.importCsv,
+                modulsTersedia = uiState.modulsTersedia,
+                onReloadModuls = viewModel::muatDaftarModul,
+                onModulChange = viewModel::onImportModulChange,
+                onJudulChange = viewModel::onImportJudulChange,
+                onDismiss = viewModel::tutupDialogImportCsv,
+                onUnduhTemplate = {
+                    simpanTemplateLauncher.launch("template_import_challenge.csv")
+                },
+                onPilihFile = {
+                    if (viewModel.siapkanPilihFileCsv()) {
+                        // Sertakan application/octet-stream agar file hasil drag-drop/adb tidak abu-abu
+                        pilihCsvLauncher.launch(
+                            arrayOf(
+                                "text/csv",
+                                "text/comma-separated-values",
+                                "application/csv",
+                                "application/vnd.ms-excel",
+                                "text/plain",
+                                "application/octet-stream"
+                            )
+                        )
+                    }
+                }
+            )
+        }
+
+        // Dialog Loading Import CSV
+        if (uiState.importCsv.isImporting) {
+            DialogLoadingImportChallenge()
+        }
+
+        // Dialog Ringkasan Hasil Import CSV
+        uiState.importCsv.hasilImport?.let { hasil ->
+            DialogHasilImportCsvChallenge(
+                hasil = hasil,
+                pesanServer = uiState.importCsv.pesanHasilImport,
+                onDismiss = viewModel::tutupHasilImportCsv,
+                onEditChallenge = { challenge ->
+                    viewModel.editChallengeDariHasilImport(challenge, nidnDosenAktif)
+                }
             )
         }
     }
@@ -1829,6 +1955,776 @@ private fun EmptyChallengeCard(
             }
         }
     }
+}
+
+@Composable
+private fun DialogPilihanTambahChallenge(
+    onDismiss: () -> Unit,
+    onPilihManual: () -> Unit,
+    onPilihCsv: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        titleContentColor = colorResource(R.color.questify_text_primary),
+        textContentColor = colorResource(R.color.questify_text_secondary),
+        title = {
+            Text(
+                text = stringResource(R.string.challenge_import_choice_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))) {
+                Text(
+                    text = stringResource(R.string.challenge_import_choice_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_secondary)
+                )
+
+                PilihanTambahChallengeItem(
+                    icon = Icons.Rounded.Description,
+                    title = stringResource(R.string.challenge_import_choice_manual_title),
+                    description = stringResource(R.string.challenge_import_choice_manual_desc),
+                    onClick = onPilihManual
+                )
+
+                PilihanTambahChallengeItem(
+                    icon = Icons.Rounded.UploadFile,
+                    title = stringResource(R.string.challenge_import_choice_csv_title),
+                    description = stringResource(R.string.challenge_import_choice_csv_desc),
+                    onClick = onPilihCsv
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.common_cancel),
+                    color = colorResource(R.color.questify_text_secondary)
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun PilihanTambahChallengeItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+        color = colorResource(R.color.questify_glass_surface),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_glass_border)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.spacing_md)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+        ) {
+            Surface(
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+                color = colorResource(R.color.questify_info_bg),
+                border = BorderStroke(
+                    dimensionResource(R.dimen.stroke_thin),
+                    colorResource(R.color.questify_info_border)
+                )
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colorResource(R.color.questify_info_text),
+                    modifier = Modifier
+                        .padding(dimensionResource(R.dimen.spacing_sm))
+                        .size(dimensionResource(R.dimen.icon_sm))
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorResource(R.color.questify_text_primary)
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_secondary)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogImportCsvChallenge(
+    state: ImportCsvChallengeState,
+    modulsTersedia: List<DataModul>,
+    onReloadModuls: () -> Unit,
+    onModulChange: (Int) -> Unit,
+    onJudulChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onUnduhTemplate: () -> Unit,
+    onPilihFile: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .imePadding()
+                .padding(
+                    horizontal = dimensionResource(R.dimen.dialog_margin_h),
+                    vertical = dimensionResource(R.dimen.dialog_margin_v)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+                color = colorResource(R.color.questify_dialog_surface),
+                border = BorderStroke(
+                    dimensionResource(R.dimen.stroke_thin),
+                    colorResource(R.color.questify_glass_border)
+                )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = dimensionResource(R.dimen.spacing_md),
+                                end = dimensionResource(R.dimen.spacing_xs),
+                                top = dimensionResource(R.dimen.spacing_sm),
+                                bottom = dimensionResource(R.dimen.spacing_sm)
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.challenge_import_dialog_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colorResource(R.color.questify_text_primary),
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.common_close),
+                                tint = colorResource(R.color.questify_text_primary)
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(
+                        thickness = dimensionResource(R.dimen.stroke_thin),
+                        color = colorResource(R.color.questify_glass_border)
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(dimensionResource(R.dimen.spacing_md)),
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md))
+                    ) {
+                        state.fileError?.let { errorMsg ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                color = colorResource(R.color.questify_error_bg),
+                                border = BorderStroke(
+                                    dimensionResource(R.dimen.stroke_thin),
+                                    colorResource(R.color.questify_error_border)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(dimensionResource(R.dimen.spacing_sm)),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = colorResource(R.color.questify_error_text),
+                                        modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                                    )
+                                    Text(
+                                        text = errorMsg,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorResource(R.color.questify_error_text),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Pilih Modul
+                        Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))) {
+                            Text(
+                                text = stringResource(R.string.challenge_form_label_modul),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colorResource(R.color.questify_text_secondary)
+                            )
+                            val selectedModulLabel = state.idModulTerpilih?.let { id ->
+                                modulsTersedia.firstOrNull { it.idModul == id }?.judulModul
+                                    ?: stringResource(R.string.common_modul_fallback, id)
+                            }
+                            ChallengeDropdownField(
+                                selectedText = selectedModulLabel,
+                                placeholder = stringResource(R.string.challenge_form_placeholder_modul),
+                                errorText = state.idModulError,
+                                options = modulsTersedia.map { it.idModul to it.judulModul },
+                                emptyText = stringResource(R.string.challenge_form_modul_empty),
+                                reloadText = stringResource(R.string.challenge_form_modul_reload),
+                                onReload = onReloadModuls,
+                                onSelect = { id -> if (id != null) onModulChange(id) }
+                            )
+                        }
+
+                        // Judul Challenge
+                        OutlinedTextField(
+                            value = state.judulChallenge,
+                            onValueChange = onJudulChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.challenge_form_label_judul)) },
+                            placeholder = { Text(stringResource(R.string.challenge_form_placeholder_judul)) },
+                            isError = state.judulError != null,
+                            supportingText = {
+                                val err = state.judulError
+                                if (err != null) {
+                                    Text(
+                                        text = err,
+                                        color = colorResource(R.color.questify_error_text)
+                                    )
+                                } else {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.challenge_form_judul_helper,
+                                            state.judulChallenge.length,
+                                            KelolaChallengeViewModel.MAX_JUDUL_LENGTH
+                                        ),
+                                        color = colorResource(R.color.questify_text_muted)
+                                    )
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            colors = challengeInputColors()
+                        )
+
+                        // Panduan Format CSV
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            color = colorResource(R.color.questify_info_bg),
+                            border = BorderStroke(
+                                dimensionResource(R.dimen.stroke_thin),
+                                colorResource(R.color.questify_info_border)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(dimensionResource(R.dimen.spacing_sm)),
+                                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.challenge_import_guide_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorResource(R.color.questify_info_text)
+                                )
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+                                    color = colorResource(R.color.questify_input_bg)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.challenge_import_guide_header),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorResource(R.color.questify_text_primary),
+                                        modifier = Modifier.padding(dimensionResource(R.dimen.spacing_xs))
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.challenge_import_guide_rules),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colorResource(R.color.questify_text_secondary)
+                                )
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = onUnduhTemplate,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(dimensionResource(R.dimen.button_height)),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            border = BorderStroke(
+                                dimensionResource(R.dimen.stroke_thin),
+                                colorResource(R.color.questify_glass_border)
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Download,
+                                contentDescription = null,
+                                tint = colorResource(R.color.questify_text_primary),
+                                modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                            )
+                            Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                            Text(
+                                text = stringResource(R.string.challenge_import_download_template),
+                                color = colorResource(R.color.questify_text_primary)
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(
+                        thickness = dimensionResource(R.dimen.stroke_thin),
+                        color = colorResource(R.color.questify_glass_border)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(dimensionResource(R.dimen.spacing_md)),
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+                    ) {
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(dimensionResource(R.dimen.button_height)),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            border = BorderStroke(
+                                dimensionResource(R.dimen.stroke_thin),
+                                colorResource(R.color.questify_glass_border)
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.common_cancel),
+                                color = colorResource(R.color.questify_text_primary)
+                            )
+                        }
+
+                        Button(
+                            onClick = onPilihFile,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(dimensionResource(R.dimen.button_height)),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colorResource(R.color.questify_primary),
+                                contentColor = colorResource(R.color.questify_text_primary)
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.UploadFile,
+                                contentDescription = null,
+                                modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                            )
+                            Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                            Text(
+                                text = stringResource(R.string.challenge_import_pick_file),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogLoadingImportChallenge() {
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        text = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md))
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(dimensionResource(R.dimen.progress_inline_size)),
+                    strokeWidth = dimensionResource(R.dimen.progress_stroke_width),
+                    color = colorResource(R.color.questify_primary)
+                )
+                Text(
+                    text = stringResource(R.string.challenge_import_loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorResource(R.color.questify_text_primary)
+                )
+            }
+        },
+        confirmButton = {}
+    )
+}
+
+@Composable
+private fun DialogHasilImportCsvChallenge(
+    hasil: HasilImportChallengeCsv,
+    pesanServer: String?,
+    onDismiss: () -> Unit,
+    onEditChallenge: (DataChallenge) -> Unit
+) {
+    val (judulRes, ikon, warnaAksen) = when {
+        hasil.totalBaris == 0 -> Triple(
+            R.string.challenge_import_result_empty,
+            Icons.Rounded.Info,
+            colorResource(R.color.questify_info_text)
+        )
+        hasil.berhasil > 0 && hasil.gagal == 0 -> Triple(
+            R.string.challenge_import_result_success,
+            Icons.Rounded.CheckCircle,
+            colorResource(R.color.questify_success_text)
+        )
+        hasil.berhasil > 0 && hasil.gagal > 0 -> Triple(
+            R.string.challenge_import_result_partial,
+            Icons.Rounded.Warning,
+            colorResource(R.color.questify_warning_text)
+        )
+        else -> Triple(
+            R.string.challenge_import_result_failed,
+            Icons.Rounded.ErrorOutline,
+            colorResource(R.color.questify_error_text)
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+            ) {
+                Icon(
+                    imageVector = ikon,
+                    contentDescription = null,
+                    tint = warnaAksen,
+                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                )
+                Text(
+                    text = stringResource(judulRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colorResource(R.color.questify_text_primary)
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))) {
+                if (!pesanServer.isNullOrBlank()) {
+                    Text(
+                        text = pesanServer,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorResource(R.color.questify_text_secondary)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                ) {
+                    StatImportChallengeBox(
+                        label = stringResource(R.string.challenge_import_stat_total),
+                        value = hasil.totalBaris,
+                        bgColor = colorResource(R.color.questify_info_bg),
+                        borderColor = colorResource(R.color.questify_info_border),
+                        textColor = colorResource(R.color.questify_info_text),
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatImportChallengeBox(
+                        label = stringResource(R.string.challenge_import_stat_success),
+                        value = hasil.berhasil,
+                        bgColor = colorResource(R.color.questify_success_bg),
+                        borderColor = colorResource(R.color.questify_success_border),
+                        textColor = colorResource(R.color.questify_success_text),
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatImportChallengeBox(
+                        label = stringResource(R.string.challenge_import_stat_failed),
+                        value = hasil.gagal,
+                        bgColor = colorResource(R.color.questify_error_bg),
+                        borderColor = colorResource(R.color.questify_error_border),
+                        textColor = colorResource(R.color.questify_error_text),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                hasil.challenge?.let { challenge ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        color = colorResource(R.color.questify_success_bg),
+                        border = BorderStroke(
+                            dimensionResource(R.dimen.stroke_thin),
+                            colorResource(R.color.questify_success_border)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(dimensionResource(R.dimen.spacing_sm)),
+                            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
+                        ) {
+                            Text(
+                                text = stringResource(R.string.challenge_import_created_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colorResource(R.color.questify_success_text),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = challenge.judulChallenge,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorResource(R.color.questify_text_primary),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.kelola_challenge_jumlah_soal,
+                                    challenge.jumlahSoal
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorResource(R.color.questify_text_secondary)
+                            )
+                        }
+                    }
+                }
+
+                if (hasil.errors.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            R.string.challenge_import_error_list_title,
+                            hasil.errors.size
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorResource(R.color.questify_text_primary)
+                    )
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = dimensionResource(R.dimen.import_error_list_max_height)),
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                    ) {
+                        itemsIndexed(
+                            items = hasil.errors,
+                            key = { idx, err -> "import_err_${idx}_${err.baris}" }
+                        ) { _, err ->
+                            ItemErrorImportSoal(error = err)
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = if (hasil.challenge != null) {
+            {
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = stringResource(R.string.common_close),
+                        color = colorResource(R.color.questify_text_secondary)
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        confirmButton = {
+            val createdChallenge = hasil.challenge
+            if (createdChallenge != null) {
+                Button(
+                    onClick = { onEditChallenge(createdChallenge) },
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorResource(R.color.questify_primary),
+                        contentColor = colorResource(R.color.questify_text_primary)
+                    )
+                ) {
+                    Text(text = stringResource(R.string.challenge_import_edit_created))
+                }
+            } else {
+                Button(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorResource(R.color.questify_primary),
+                        contentColor = colorResource(R.color.questify_text_primary)
+                    )
+                ) {
+                    Text(text = stringResource(R.string.common_close))
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun StatImportChallengeBox(
+    label: String,
+    value: Int,
+    bgColor: Color,
+    borderColor: Color,
+    textColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+        color = bgColor,
+        border = BorderStroke(dimensionResource(R.dimen.stroke_thin), borderColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = dimensionResource(R.dimen.spacing_xs)),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = colorResource(R.color.questify_text_secondary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ItemErrorImportSoal(error: DetailErrorImportSoal) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+        color = colorResource(R.color.questify_error_bg),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_error_border)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.spacing_sm)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
+        ) {
+            val headerLabel = if (!error.nomorSoal.isNullOrBlank()) {
+                stringResource(
+                    R.string.challenge_import_error_row_with_num,
+                    error.baris,
+                    error.nomorSoal
+                )
+            } else {
+                stringResource(R.string.challenge_import_error_row_only, error.baris)
+            }
+            Text(
+                text = headerLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = colorResource(R.color.questify_error_text)
+            )
+            if (!error.pertanyaan.isNullOrBlank()) {
+                Text(
+                    text = error.pertanyaan,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_secondary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = error.pesan,
+                style = MaterialTheme.typography.bodySmall,
+                color = colorResource(R.color.questify_text_primary)
+            )
+        }
+    }
+}
+
+private const val MAX_CHALLENGE_CSV_SIZE_BYTES = 5L * 1024L * 1024L
+
+private const val TEMPLATE_CHALLENGE_CSV_CONTENT =
+    "nomor_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci_jawaban\n" +
+            "1,Perintah SQL yang digunakan untuk mengambil data dari tabel adalah?,INSERT,SELECT,UPDATE,DELETE,B\n" +
+            "2,Kunci yang berfungsi mengidentifikasi setiap baris secara unik dalam satu tabel disebut?,Foreign Key,Candidate Index,Primary Key,Alternate Column,C\n" +
+            "3,Normalisasi basis data pada tahap pertama (1NF) bertujuan untuk?,Menghilangkan nilai multivalued agar setiap kolom bernilai atomik,Menghapus seluruh foreign key pada tabel,Menggabungkan semua tabel menjadi satu tabel besar,Membuat indeks otomatis pada kolom teks,A\n" +
+            "4,Jenis JOIN yang menampilkan seluruh baris dari tabel kiri meskipun tidak ada pasangan di tabel kanan adalah?,INNER JOIN,RIGHT JOIN,CROSS JOIN,LEFT JOIN,D\n" +
+            "5,Dalam konsep ACID, huruf 'A' (Atomicity) memiliki arti?,Data selalu terurut naik secara otomatis,Seluruh operasi transaksi berhasil bersama atau dibatalkan seluruhnya,Akses basis data hanya boleh oleh satu pengguna,Atribut tabel tidak boleh bertipe NULL,B\n"
+
+private fun ambilNamaFileChallengeDariUri(context: Context, uri: Uri): String {
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (nameIndex >= 0 && cursor.moveToFirst()) {
+            val name = cursor.getString(nameIndex)
+            if (!name.isNullOrBlank()) return name
+        }
+    }
+    return uri.lastPathSegment?.substringAfterLast('/') ?: "import_challenge.csv"
+}
+
+private fun bacaChallengeCsvSebagaiMultipart(
+    context: Context,
+    uri: Uri
+): Result<MultipartBody.Part> = runCatching {
+    val namaFile = ambilNamaFileChallengeDariUri(context, uri)
+    require(namaFile.lowercase().endsWith(".csv")) {
+        "File yang dipilih harus berekstensi .csv."
+    }
+
+    val output = ByteArrayOutputStream()
+    var totalBytes = 0L
+    val buffer = ByteArray(8192)
+
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        while (true) {
+            val read = input.read(buffer)
+            if (read == -1) break
+            totalBytes += read
+            require(totalBytes <= MAX_CHALLENGE_CSV_SIZE_BYTES) {
+                "Ukuran file CSV maksimal 5 MB."
+            }
+            output.write(buffer, 0, read)
+        }
+    } ?: error("Tidak dapat membaca file yang dipilih.")
+
+    val bytes = output.toByteArray()
+    require(bytes.isNotEmpty()) { "File CSV kosong." }
+
+    val requestBody = bytes.toRequestBody("text/csv".toMediaTypeOrNull())
+    MultipartBody.Part.createFormData("file", namaFile, requestBody)
 }
 
 @Composable

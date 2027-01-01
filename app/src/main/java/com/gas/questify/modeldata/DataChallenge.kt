@@ -2,7 +2,12 @@ package com.gas.questify.modeldata
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+val PREDIKAT_BOLEH_ULANG: Set<String> = setOf("BC", "C", "D", "E")
 
+fun bolehMengulangChallenge(predikat: String?): Boolean {
+    val clean = predikat?.trim()?.uppercase().orEmpty()
+    return clean in PREDIKAT_BOLEH_ULANG
+}
 @Serializable
 data class SoalChallenge(
     @SerialName("id_soal") val idSoal: Int,
@@ -40,10 +45,14 @@ data class HasilChallengeSaya(
     @Serializable(with = FlexibleDoubleSerializer::class)
     @SerialName("bobot_nilai") val bobotNilai: Double = 0.0,
     @SerialName("submitted_at") val submittedAt: String? = null,
-    @SerialName("updated_at") val updatedAt: String? = null
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("bisa_mengulang") val bisaMengulang: Boolean? = null
 ) {
     val isFirstAttemptA: Boolean
         get() = jumlahPercobaan == 1 && predikat == "A"
+
+    val bolehDikerjakanUlang: Boolean
+        get() = bisaMengulang ?: bolehMengulangChallenge(predikat)
 }
 
 @Serializable
@@ -115,10 +124,14 @@ data class HasilSubmitChallenge(
     @Serializable(with = FlexibleDoubleSerializer::class)
     @SerialName("bobot_nilai") val bobotNilai: Double = 0.0,
     @SerialName("submitted_at") val submittedAt: String? = null,
-    @SerialName("updated_at") val updatedAt: String? = null
+    @SerialName("updated_at") val updatedAt: String? = null,
+    @SerialName("bisa_mengulang") val bisaMengulang: Boolean? = null
 ) {
     val isFirstAttemptA: Boolean
         get() = jumlahPercobaan == 1 && predikat == "A"
+
+    val bolehDikerjakanUlang: Boolean
+        get() = bisaMengulang ?: bolehMengulangChallenge(predikat)
 }
 @Serializable
 data class DetailErrorImportSoal(

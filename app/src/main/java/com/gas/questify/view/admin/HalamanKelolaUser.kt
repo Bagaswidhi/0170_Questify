@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,31 +19,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,13 +53,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,17 +74,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gas.questify.R
 import com.gas.questify.modeldata.DataUser
 import com.gas.questify.modeldata.DetailErrorImportUser
 import com.gas.questify.modeldata.HasilImportUserCsv
+import com.gas.questify.view.QuestifyGradientBackground
 import com.gas.questify.viewmodel.PenyediaViewModel
 import com.gas.questify.viewmodel.admin.KelolaUserViewModel
 import com.gas.questify.viewmodel.admin.StatusKelolaUser
@@ -98,7 +107,6 @@ private const val TEMPLATE_CSV_CONTENT =
             "DOSEN,dosen1@questify.ac.id,Password123,0512088999,Contoh Dosen,\n" +
             "ADMIN,admin1@questify.ac.id,Password123,198501012010011099,Contoh Admin TU,\n"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HalamanKelolaUser(
     idAkunAktif: Int,
@@ -114,6 +122,10 @@ fun HalamanKelolaUser(
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
 
+    val msgReadFailed = stringResource(R.string.admin_import_read_failed)
+    val msgTemplateSaved = stringResource(R.string.admin_import_template_saved)
+    val msgTemplateFailed = stringResource(R.string.admin_import_template_failed)
+
     var isFirstResume by remember { mutableStateOf(true) }
     var tampilkanPilihanTambah by remember { mutableStateOf(false) }
     var tampilkanPanduanCsv by remember { mutableStateOf(false) }
@@ -128,9 +140,7 @@ fun HalamanKelolaUser(
                 viewModel.importUsersCsv(part)
             }
             .onFailure { error ->
-                viewModel.tampilkanFeedback(
-                    error.message ?: "Gagal membaca file CSV yang dipilih."
-                )
+                viewModel.tampilkanFeedback(error.message ?: msgReadFailed)
             }
     }
 
@@ -143,11 +153,9 @@ fun HalamanKelolaUser(
                 stream.write(TEMPLATE_CSV_CONTENT.toByteArray(Charsets.UTF_8))
             } ?: error("Tidak dapat menulis ke lokasi yang dipilih.")
         }.onSuccess {
-            viewModel.tampilkanFeedback("Template CSV berhasil disimpan.")
+            viewModel.tampilkanFeedback(msgTemplateSaved)
         }.onFailure { error ->
-            viewModel.tampilkanFeedback(
-                error.message ?: "Gagal menyimpan template CSV."
-            )
+            viewModel.tampilkanFeedback(error.message ?: msgTemplateFailed)
         }
     }
 
@@ -173,275 +181,520 @@ fun HalamanKelolaUser(
         }
     }
 
-    // Pop-up pilihan ketika tombol + ditekan
-    if (tampilkanPilihanTambah) {
-        DialogPilihanTambahPengguna(
-            onDismiss = { tampilkanPilihanTambah = false },
-            onPilihManual = {
-                tampilkanPilihanTambah = false
-                onNavigateToEntry()
-            },
-            onPilihCsv = {
-                tampilkanPilihanTambah = false
-                tampilkanPanduanCsv = true
-            }
-        )
-    }
-
-    // Pop-up format & aksi pilih file CSV
-    if (tampilkanPanduanCsv) {
-        DialogImportCsvUser(
-            onDismiss = { tampilkanPanduanCsv = false },
-            onUnduhTemplate = { simpanTemplateLauncher.launch(TEMPLATE_CSV_FILENAME) },
-            onPilihFile = {
-                pilihCsvLauncher.launch(
-                    arrayOf(
-                        "text/csv",
-                        "text/comma-separated-values",
-                        "application/csv",
-                        "application/vnd.ms-excel",
-                        "text/plain"
-                    )
-                )
-            }
-        )
-    }
-
-    // Indikator proses upload CSV
-    if (uiState.isImportingCsv) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Mengimpor Pengguna") },
-            text = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                    Text("Sedang memproses dan memvalidasi file CSV…")
-                }
-            },
-            confirmButton = {}
-        )
-    }
-
-    // Pop-up laporan hasil impor (termasuk peringatan & rincian baris gagal)
-    uiState.hasilImportCsv?.let { hasil ->
-        DialogHasilImportCsvUser(
-            hasil = hasil,
-            pesanServer = uiState.pesanHasilImportCsv,
-            onDismiss = viewModel::tutupHasilImportCsv
-        )
-    }
-
-    // Dialog konfirmasi hapus user
-    uiState.userUntukDihapus?.let { user ->
-        AlertDialog(
-            onDismissRequest = { if (!uiState.isDeleting) viewModel.batalHapusUser() },
-            title = { Text("Hapus Pengguna") },
-            text = {
-                Text(
-                    "Apakah Anda yakin ingin menghapus akun " +
-                            "\"${user.namaLengkap?.takeIf { it.isNotBlank() } ?: user.email}\"?"
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.eksekusiHapusUser(idAkunAktif) },
-                    enabled = !uiState.isDeleting,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    if (uiState.isDeleting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onError
-                        )
-                    } else {
-                        Text("Hapus")
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = viewModel::batalHapusUser,
-                    enabled = !uiState.isDeleting
-                ) {
-                    Text("Batal")
-                }
-            }
-        )
-    }
-
-    Scaffold(
-        modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text("Kelola Pengguna") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali"
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.muatDaftarUser() }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Muat ulang"
-                        )
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    if (!uiState.isImportingCsv) tampilkanPilihanTambah = true
-                }
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Tambah pengguna")
-            }
-        }
-    ) { innerPadding ->
-        Column(
+    QuestifyGradientBackground(modifier = modifier) {
+        Scaffold(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = viewModel::onSearchQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                placeholder = { Text("Cari nama, email, atau nomor induk...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Hapus pencarian")
-                        }
-                    }
-                },
-                singleLine = true
-            )
-
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item {
-                    FilterChip(
-                        selected = uiState.selectedRole == null,
-                        onClick = { viewModel.onRoleFilterChange(null) },
-                        label = { Text("Semua Peran") }
+                .systemBarsPadding(),
+            containerColor = Color.Transparent,
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = colorResource(R.color.questify_dialog_surface),
+                        contentColor = colorResource(R.color.questify_text_primary),
+                        actionColor = colorResource(R.color.questify_info_text),
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md))
                     )
                 }
-                items(KelolaUserViewModel.LIST_ROLE_VALID) { role ->
-                    FilterChip(
-                        selected = uiState.selectedRole == role,
-                        onClick = {
-                            viewModel.onRoleFilterChange(
-                                if (uiState.selectedRole == role) null else role
-                            )
-                        },
-                        label = { Text(role) }
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        if (!uiState.isImportingCsv) tampilkanPilihanTambah = true
+                    },
+                    containerColor = colorResource(R.color.questify_primary),
+                    contentColor = colorResource(R.color.questify_text_primary),
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.admin_user_cd_add)
                     )
                 }
             }
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                KelolaUserTopBar(
+                    isLoading = uiState.status is StatusKelolaUser.Loading,
+                    onNavigateBack = onNavigateBack,
+                    onRefresh = { viewModel.muatDaftarUser() }
+                )
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            when (val status = uiState.status) {
-                is StatusKelolaUser.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-
-                is StatusKelolaUser.Error -> {
-                    Box(
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = dimensionResource(R.dimen.spacing_md)),
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+                    color = colorResource(R.color.questify_glass_surface),
+                    border = BorderStroke(
+                        dimensionResource(R.dimen.stroke_thin),
+                        colorResource(R.color.questify_glass_border)
+                    )
+                ) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(dimensionResource(R.dimen.spacing_md)),
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = status.pesan,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(onClick = { viewModel.muatDaftarUser() }) {
-                                Text("Coba Lagi")
-                            }
-                        }
-                    }
-                }
-
-                is StatusKelolaUser.Empty -> {
-                    val adaFilter = uiState.searchQuery.isNotBlank() || uiState.selectedRole != null
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = if (adaFilter) {
-                                    "Tidak ada pengguna yang sesuai dengan filter."
-                                } else {
-                                    "Belum ada pengguna. Tekan tombol + untuk menambahkan."
-                                },
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (adaFilter) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                TextButton(onClick = viewModel::resetFilter) {
-                                    Text("Reset Filter")
+                        OutlinedTextField(
+                            value = uiState.searchQuery,
+                            onValueChange = viewModel::onSearchQueryChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.admin_user_search_placeholder),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = null
+                                )
+                            },
+                            trailingIcon = {
+                                if (uiState.searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.common_clear_search)
+                                        )
+                                    }
                                 }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            colors = adminUserInputColors()
+                        )
+
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+                        ) {
+                            item {
+                                RoleFilterPillChip(
+                                    label = stringResource(R.string.admin_user_filter_all_roles),
+                                    selected = uiState.selectedRole == null,
+                                    onClick = { viewModel.onRoleFilterChange(null) }
+                                )
+                            }
+                            items(KelolaUserViewModel.LIST_ROLE_VALID) { role ->
+                                RoleFilterPillChip(
+                                    label = role,
+                                    selected = uiState.selectedRole == role,
+                                    onClick = {
+                                        viewModel.onRoleFilterChange(
+                                            if (uiState.selectedRole == role) null else role
+                                        )
+                                    }
+                                )
                             }
                         }
                     }
                 }
 
-                is StatusKelolaUser.Success -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 4.dp,
-                            bottom = 88.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(
-                            items = status.users,
-                            key = { it.idAkun }
-                        ) { user ->
-                            KartuItemKelolaUser(
-                                user = user,
-                                isAkunSendiri = user.idAkun == idAkunAktif,
-                                onClick = { onNavigateToDetail(user.idAkun) },
-                                onEdit = { onNavigateToEdit(user.idAkun) },
-                                onDelete = { viewModel.konfirmasiHapusUser(user, idAkunAktif) }
+                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_sm)))
+
+                when (val status = uiState.status) {
+                    is StatusKelolaUser.Loading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = dimensionResource(R.dimen.spacing_md)),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            LoadingUserCard()
+                        }
+                    }
+
+                    is StatusKelolaUser.Error -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = dimensionResource(R.dimen.spacing_md)),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            ErrorUserCard(
+                                pesan = status.pesan,
+                                onRetry = { viewModel.muatDaftarUser() }
                             )
                         }
                     }
+
+                    is StatusKelolaUser.Empty -> {
+                        val adaFilter = uiState.searchQuery.isNotBlank() ||
+                                uiState.selectedRole != null
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = dimensionResource(R.dimen.spacing_md)),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            EmptyUserCard(
+                                pesan = stringResource(
+                                    if (adaFilter) {
+                                        R.string.admin_user_empty_filtered
+                                    } else {
+                                        R.string.admin_user_empty_default
+                                    }
+                                ),
+                                showReset = adaFilter,
+                                onReset = viewModel::resetFilter
+                            )
+                        }
+                    }
+
+                    is StatusKelolaUser.Success -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = dimensionResource(R.dimen.spacing_md),
+                                end = dimensionResource(R.dimen.spacing_md),
+                                top = dimensionResource(R.dimen.spacing_xs),
+                                bottom = dimensionResource(R.dimen.fab_bottom_clearance)
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+                        ) {
+                            items(
+                                items = status.users,
+                                key = { it.idAkun }
+                            ) { user ->
+                                KartuItemKelolaUser(
+                                    user = user,
+                                    isAkunSendiri = user.idAkun == idAkunAktif,
+                                    onClick = { onNavigateToDetail(user.idAkun) },
+                                    onEdit = { onNavigateToEdit(user.idAkun) },
+                                    onDelete = { viewModel.konfirmasiHapusUser(user, idAkunAktif) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Pop-up pilihan ketika tombol + ditekan
+        if (tampilkanPilihanTambah) {
+            DialogPilihanTambahPengguna(
+                onDismiss = { tampilkanPilihanTambah = false },
+                onPilihManual = {
+                    tampilkanPilihanTambah = false
+                    onNavigateToEntry()
+                },
+                onPilihCsv = {
+                    tampilkanPilihanTambah = false
+                    tampilkanPanduanCsv = true
+                }
+            )
+        }
+
+        // Pop-up format & aksi pilih file CSV
+        if (tampilkanPanduanCsv) {
+            DialogImportCsvUser(
+                onDismiss = { tampilkanPanduanCsv = false },
+                onUnduhTemplate = { simpanTemplateLauncher.launch(TEMPLATE_CSV_FILENAME) },
+                onPilihFile = {
+                    pilihCsvLauncher.launch(
+                        arrayOf(
+                            "text/csv",
+                            "text/comma-separated-values",
+                            "application/csv",
+                            "application/vnd.ms-excel",
+                            "text/plain"
+                        )
+                    )
+                }
+            )
+        }
+
+        // Indikator proses upload CSV
+        if (uiState.isImportingCsv) {
+            DialogLoadingImportUser()
+        }
+
+        // Pop-up laporan hasil impor (termasuk peringatan & rincian baris gagal)
+        uiState.hasilImportCsv?.let { hasil ->
+            DialogHasilImportCsvUser(
+                hasil = hasil,
+                pesanServer = uiState.pesanHasilImportCsv,
+                onDismiss = viewModel::tutupHasilImportCsv
+            )
+        }
+
+        // Dialog konfirmasi hapus user
+        uiState.userUntukDihapus?.let { user ->
+            val namaTampil = user.namaLengkap?.takeIf { it.isNotBlank() } ?: user.email
+            AlertDialog(
+                onDismissRequest = { if (!uiState.isDeleting) viewModel.batalHapusUser() },
+                containerColor = colorResource(R.color.questify_dialog_surface),
+                titleContentColor = colorResource(R.color.questify_text_primary),
+                textContentColor = colorResource(R.color.questify_text_secondary),
+                title = {
+                    Text(
+                        text = stringResource(R.string.admin_user_delete_title),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.admin_user_delete_message, namaTampil),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { viewModel.eksekusiHapusUser(idAkunAktif) },
+                        enabled = !uiState.isDeleting,
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorResource(R.color.questify_error_bg),
+                            contentColor = colorResource(R.color.questify_error_text),
+                            disabledContainerColor = colorResource(R.color.questify_glass_surface),
+                            disabledContentColor = colorResource(R.color.questify_text_muted)
+                        ),
+                        border = BorderStroke(
+                            dimensionResource(R.dimen.stroke_thin),
+                            colorResource(R.color.questify_error_border)
+                        )
+                    ) {
+                        if (uiState.isDeleting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(dimensionResource(R.dimen.icon_xs)),
+                                strokeWidth = dimensionResource(R.dimen.progress_stroke_width),
+                                color = colorResource(R.color.questify_error_text)
+                            )
+                        } else {
+                            Text(text = stringResource(R.string.common_delete))
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = viewModel::batalHapusUser,
+                        enabled = !uiState.isDeleting
+                    ) {
+                        Text(
+                            text = stringResource(R.string.common_cancel),
+                            color = colorResource(R.color.questify_text_secondary)
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun KelolaUserTopBar(
+    isLoading: Boolean,
+    onNavigateBack: () -> Unit,
+    onRefresh: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = dimensionResource(R.dimen.spacing_sm),
+                vertical = dimensionResource(R.dimen.spacing_sm)
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onNavigateBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.common_back),
+                tint = colorResource(R.color.questify_text_primary)
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.title_kelola_user),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorResource(R.color.questify_text_primary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(R.string.admin_user_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = colorResource(R.color.questify_text_secondary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        IconButton(onClick = onRefresh, enabled = !isLoading) {
+            Icon(
+                imageVector = Icons.Rounded.Refresh,
+                contentDescription = stringResource(R.string.common_refresh),
+                tint = colorResource(R.color.questify_text_primary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoleFilterPillChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_pill)),
+        color = colorResource(
+            if (selected) R.color.questify_chip_selected_bg else R.color.questify_chip_bg
+        ),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(
+                if (selected) R.color.questify_primary else R.color.questify_glass_border
+            )
+        ),
+        modifier = Modifier.heightIn(min = dimensionResource(R.dimen.chip_min_height))
+    ) {
+        Box(
+            modifier = Modifier.padding(
+                horizontal = dimensionResource(R.dimen.spacing_md),
+                vertical = dimensionResource(R.dimen.badge_pad_v)
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = colorResource(R.color.questify_text_primary),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingUserCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+        color = colorResource(R.color.questify_glass_surface),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_glass_border)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.spacing_xl)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+        ) {
+            CircularProgressIndicator(color = colorResource(R.color.questify_primary))
+            Text(
+                text = stringResource(R.string.common_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorResource(R.color.questify_text_secondary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ErrorUserCard(
+    pesan: String,
+    onRetry: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+        color = colorResource(R.color.questify_error_bg),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_error_border)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.spacing_lg)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = colorResource(R.color.questify_error_text),
+                modifier = Modifier.size(dimensionResource(R.dimen.icon_lg))
+            )
+            Text(
+                text = pesan,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorResource(R.color.questify_error_text),
+                textAlign = TextAlign.Center
+            )
+            Button(
+                onClick = onRetry,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colorResource(R.color.questify_primary),
+                    contentColor = colorResource(R.color.questify_text_primary)
+                )
+            ) {
+                Text(text = stringResource(R.string.common_retry))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyUserCard(
+    pesan: String,
+    showReset: Boolean,
+    onReset: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+        color = colorResource(R.color.questify_glass_surface),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_glass_border)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.spacing_lg)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Inbox,
+                contentDescription = null,
+                tint = colorResource(R.color.questify_text_muted),
+                modifier = Modifier.size(dimensionResource(R.dimen.icon_lg))
+            )
+            Text(
+                text = pesan,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorResource(R.color.questify_text_secondary),
+                textAlign = TextAlign.Center
+            )
+            if (showReset) {
+                TextButton(onClick = onReset) {
+                    Text(
+                        text = stringResource(R.string.common_reset_filter),
+                        color = colorResource(R.color.questify_info_text)
+                    )
                 }
             }
         }
@@ -456,24 +709,32 @@ private fun DialogPilihanTambahPengguna(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tambah Pengguna") },
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        titleContentColor = colorResource(R.color.questify_text_primary),
+        textContentColor = colorResource(R.color.questify_text_secondary),
+        title = {
+            Text(
+                text = stringResource(R.string.admin_import_choice_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))) {
                 Text(
-                    text = "Pilih metode penambahan akun pengguna:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.admin_import_choice_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_secondary)
                 )
                 OpsiTambahUserCard(
-                    ikon = Icons.Default.Person,
-                    judul = "Tambah Manual",
-                    deskripsi = "Input satu akun ADMIN, DOSEN, atau MAHASISWA lewat formulir.",
+                    ikon = Icons.Rounded.Badge,
+                    judul = stringResource(R.string.admin_import_choice_manual_title),
+                    deskripsi = stringResource(R.string.admin_import_choice_manual_desc),
                     onClick = onPilihManual
                 )
                 OpsiTambahUserCard(
-                    ikon = Icons.AutoMirrored.Filled.List,
-                    judul = "Import dari File CSV",
-                    deskripsi = "Tambahkan banyak pengguna sekaligus dari berkas .csv.",
+                    ikon = Icons.Rounded.UploadFile,
+                    judul = stringResource(R.string.admin_import_choice_csv_title),
+                    deskripsi = stringResource(R.string.admin_import_choice_csv_desc),
                     onClick = onPilihCsv
                 )
             }
@@ -481,7 +742,10 @@ private fun DialogPilihanTambahPengguna(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(
+                    text = stringResource(R.string.common_cancel),
+                    color = colorResource(R.color.questify_text_secondary)
+                )
             }
         }
     )
@@ -494,42 +758,54 @@ private fun OpsiTambahUserCard(
     deskripsi: String,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+        color = colorResource(R.color.questify_glass_surface),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_glass_border)
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(dimensionResource(R.dimen.spacing_md)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
         ) {
             Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+                color = colorResource(R.color.questify_info_bg),
+                border = BorderStroke(
+                    dimensionResource(R.dimen.stroke_thin),
+                    colorResource(R.color.questify_info_border)
+                )
             ) {
                 Icon(
                     imageVector = ikon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(8.dp)
+                    tint = colorResource(R.color.questify_info_text),
+                    modifier = Modifier
+                        .padding(dimensionResource(R.dimen.spacing_sm))
+                        .size(dimensionResource(R.dimen.icon_sm))
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
+            ) {
                 Text(
                     text = judul,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorResource(R.color.questify_text_primary)
                 )
                 Text(
                     text = deskripsi,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colorResource(R.color.questify_text_secondary)
                 )
             }
         }
@@ -544,64 +820,129 @@ private fun DialogImportCsvUser(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import Pengguna dari CSV") },
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        titleContentColor = colorResource(R.color.questify_text_primary),
+        textContentColor = colorResource(R.color.questify_text_secondary),
+        title = {
+            Text(
+                text = stringResource(R.string.admin_import_dialog_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))) {
                 Text(
-                    text = "Gunakan baris header wajib berikut (pemisah koma atau titik koma):",
+                    text = stringResource(R.string.admin_import_guide_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colorResource(R.color.questify_text_secondary)
                 )
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = MaterialTheme.shapes.small
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+                    color = colorResource(R.color.questify_input_bg),
+                    border = BorderStroke(
+                        dimensionResource(R.dimen.stroke_thin),
+                        colorResource(R.color.questify_glass_border)
+                    )
                 ) {
                     Text(
-                        text = "role,email,password,nomor_induk,nama_lengkap,kelas",
+                        text = stringResource(R.string.admin_import_guide_header),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = FontFamily.Monospace
                         ),
+                        color = colorResource(R.color.questify_info_text),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(10.dp)
+                            .padding(dimensionResource(R.dimen.spacing_sm))
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "• Password awal wajib diisi pada file CSV.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Text(
-                        text = "• Kolom role: ADMIN, DOSEN, atau MAHASISWA.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Text(
-                        text = "• Kolom kelas wajib untuk MAHASISWA (kosongkan untuk ADMIN/DOSEN).",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Text(
-                        text = "• Baris error atau duplikat hanya menggagalkan baris tersebut.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.admin_import_guide_rules),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.questify_text_secondary)
+                )
                 OutlinedButton(
                     onClick = onUnduhTemplate,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                    border = BorderStroke(
+                        dimensionResource(R.dimen.stroke_thin),
+                        colorResource(R.color.questify_glass_border)
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = colorResource(R.color.questify_text_primary)
+                    )
                 ) {
-                    Text("Unduh Template CSV")
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                    )
+                    Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                    Text(text = stringResource(R.string.admin_import_download_template))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(
+                    text = stringResource(R.string.common_cancel),
+                    color = colorResource(R.color.questify_text_secondary)
+                )
             }
         },
         confirmButton = {
-            Button(onClick = onPilihFile) {
-                Text("Pilih File CSV")
+            Button(
+                onClick = onPilihFile,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colorResource(R.color.questify_primary),
+                    contentColor = colorResource(R.color.questify_text_primary)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.UploadFile,
+                    contentDescription = null,
+                    modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                )
+                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                Text(text = stringResource(R.string.admin_import_pick_file))
             }
         }
+    )
+}
+
+@Composable
+private fun DialogLoadingImportUser() {
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        titleContentColor = colorResource(R.color.questify_text_primary),
+        textContentColor = colorResource(R.color.questify_text_secondary),
+        title = {
+            Text(
+                text = stringResource(R.string.admin_import_loading_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md))
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(dimensionResource(R.dimen.progress_inline_size)),
+                    strokeWidth = dimensionResource(R.dimen.progress_stroke_width),
+                    color = colorResource(R.color.questify_primary)
+                )
+                Text(
+                    text = stringResource(R.string.admin_import_loading_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorResource(R.color.questify_text_primary)
+                )
+            }
+        },
+        confirmButton = {}
     )
 }
 
@@ -612,94 +953,117 @@ private fun DialogHasilImportCsvUser(
     onDismiss: () -> Unit
 ) {
     val adaError = hasil.gagal > 0 || hasil.errors.isNotEmpty()
-    val (judul, ikon, warnaAksen) = when {
+    val (judulRes, ikon, warnaAksen) = when {
         hasil.totalBaris == 0 -> Triple(
-            "File CSV Kosong",
-            Icons.Default.Info,
-            MaterialTheme.colorScheme.primary
+            R.string.admin_import_result_empty,
+            Icons.Rounded.Info,
+            colorResource(R.color.questify_info_text)
         )
         hasil.berhasil > 0 && !adaError -> Triple(
-            "Import CSV Berhasil",
-            Icons.Default.CheckCircle,
-            MaterialTheme.colorScheme.primary
+            R.string.admin_import_result_success,
+            Icons.Rounded.CheckCircle,
+            colorResource(R.color.questify_success_text)
         )
         hasil.berhasil > 0 && adaError -> Triple(
-            "Import Selesai dengan Peringatan",
-            Icons.Default.Warning,
-            MaterialTheme.colorScheme.tertiary
+            R.string.admin_import_result_partial,
+            Icons.Rounded.Warning,
+            colorResource(R.color.questify_warning_text)
         )
         else -> Triple(
-            "Semua Baris Gagal Diimpor",
-            Icons.Default.Warning,
-            MaterialTheme.colorScheme.error
+            R.string.admin_import_result_failed,
+            Icons.Rounded.ErrorOutline,
+            colorResource(R.color.questify_error_text)
         )
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = ikon,
-                contentDescription = null,
-                tint = warnaAksen
-            )
+        containerColor = colorResource(R.color.questify_dialog_surface),
+        titleContentColor = colorResource(R.color.questify_text_primary),
+        textContentColor = colorResource(R.color.questify_text_secondary),
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
+            ) {
+                Icon(
+                    imageVector = ikon,
+                    contentDescription = null,
+                    tint = warnaAksen,
+                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                )
+                Text(
+                    text = stringResource(judulRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colorResource(R.color.questify_text_primary)
+                )
+            }
         },
-        title = { Text(judul) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))) {
                 if (!pesanServer.isNullOrBlank()) {
                     Text(
                         text = pesanServer,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colorResource(R.color.questify_text_secondary)
                     )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
                 ) {
                     StatImportBox(
                         modifier = Modifier.weight(1f),
-                        label = "Total",
+                        label = stringResource(R.string.admin_import_stat_total),
                         nilai = hasil.totalBaris,
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        bgColor = colorResource(R.color.questify_info_bg),
+                        borderColor = colorResource(R.color.questify_info_border),
+                        textColor = colorResource(R.color.questify_info_text)
                     )
                     StatImportBox(
                         modifier = Modifier.weight(1f),
-                        label = "Berhasil",
+                        label = stringResource(R.string.admin_import_stat_success),
                         nilai = hasil.berhasil,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        bgColor = colorResource(R.color.questify_success_bg),
+                        borderColor = colorResource(R.color.questify_success_border),
+                        textColor = colorResource(R.color.questify_success_text)
                     )
                     StatImportBox(
                         modifier = Modifier.weight(1f),
-                        label = "Gagal",
+                        label = stringResource(R.string.admin_import_stat_failed),
                         nilai = hasil.gagal,
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        bgColor = colorResource(R.color.questify_error_bg),
+                        borderColor = colorResource(R.color.questify_error_border),
+                        textColor = colorResource(R.color.questify_error_text)
                     )
                 }
 
                 if (hasil.errors.isNotEmpty()) {
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = dimensionResource(R.dimen.stroke_thin),
+                        color = colorResource(R.color.questify_glass_border)
+                    )
                     Text(
-                        text = "Rincian baris yang gagal (${hasil.errors.size}):",
+                        text = stringResource(
+                            R.string.admin_import_error_list_title,
+                            hasil.errors.size
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error
+                        color = colorResource(R.color.questify_error_text)
                     )
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 220.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .heightIn(max = dimensionResource(R.dimen.import_error_list_max_height)),
+                        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
                     ) {
-                        items(
+                        itemsIndexed(
                             items = hasil.errors,
-                            key = { "${it.baris}_${it.email.orEmpty()}_${it.pesan}" }
-                        ) { err ->
+                            key = { idx, err -> "err_${idx}_${err.baris}" }
+                        ) { _, err ->
                             ItemErrorImportCsv(err)
                         }
                     }
@@ -707,8 +1071,15 @@ private fun DialogHasilImportCsvUser(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
-                Text("Tutup")
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colorResource(R.color.questify_primary),
+                    contentColor = colorResource(R.color.questify_text_primary)
+                )
+            ) {
+                Text(text = stringResource(R.string.common_close))
             }
         }
     )
@@ -718,29 +1089,33 @@ private fun DialogHasilImportCsvUser(
 private fun StatImportBox(
     label: String,
     nilai: Int,
-    containerColor: Color,
-    contentColor: Color,
+    bgColor: Color,
+    borderColor: Color,
+    textColor: Color,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
-        color = containerColor,
-        shape = MaterialTheme.shapes.small
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+        color = bgColor,
+        border = BorderStroke(dimensionResource(R.dimen.stroke_thin), borderColor)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = dimensionResource(R.dimen.spacing_xs)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = nilai.toString(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = contentColor
+                color = textColor
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = contentColor
+                color = colorResource(R.color.questify_text_secondary)
             )
         }
     }
@@ -749,39 +1124,217 @@ private fun StatImportBox(
 @Composable
 private fun ItemErrorImportCsv(error: DetailErrorImportUser) {
     Surface(
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_sm)),
+        color = colorResource(R.color.questify_error_bg),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_error_border)
+        )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.spacing_sm)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xxs))
         ) {
             val identifier = listOfNotNull(
                 error.email?.takeIf { it.isNotBlank() },
                 error.nomorInduk?.takeIf { it.isNotBlank() }
             ).joinToString(" • ")
 
+            val headerText = if (identifier.isNotEmpty()) {
+                stringResource(R.string.admin_import_error_row_with_id, error.baris, identifier)
+            } else {
+                stringResource(R.string.admin_import_error_row_only, error.baris)
+            }
+
             Text(
-                text = if (identifier.isNotEmpty()) {
-                    "Baris ${error.baris} ($identifier)"
-                } else {
-                    "Baris ${error.baris}"
-                },
+                text = headerText,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontWeight = FontWeight.Bold,
+                color = colorResource(R.color.questify_error_text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = error.pesan,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
+                color = colorResource(R.color.questify_text_primary)
             )
         }
     }
 }
+
+@Composable
+private fun KartuItemKelolaUser(
+    user: DataUser,
+    isAkunSendiri: Boolean,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val namaTampil = user.namaLengkap?.takeIf { it.isNotBlank() } ?: user.email
+    val labelId = resolveLabelNomorInduk(user.role)
+    val nilaiId = user.nomorInduk?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.common_empty_dash)
+    val kelasText = if (user.role.equals("MAHASISWA", ignoreCase = true)) {
+        user.kelas?.takeIf { it.isNotBlank() }?.let { kelas ->
+            stringResource(R.string.admin_user_kelas_item, kelas)
+        }
+    } else {
+        null
+    }
+    val activeText = if (isAkunSendiri) {
+        stringResource(R.string.admin_user_active_account)
+    } else {
+        null
+    }
+    val infoBaris = listOfNotNull(
+        "$labelId: $nilaiId",
+        kelasText,
+        activeText
+    ).joinToString("  •  ")
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+        color = colorResource(R.color.questify_glass_surface),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            colorResource(R.color.questify_glass_border)
+        )
+    ) {
+        Column(modifier = Modifier.padding(dimensionResource(R.dimen.spacing_md))) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = namaTampil,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorResource(R.color.questify_text_primary),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xxs)))
+                    Text(
+                        text = user.email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colorResource(R.color.questify_text_secondary),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.admin_user_cd_edit),
+                        tint = colorResource(R.color.questify_info_text)
+                    )
+                }
+                IconButton(
+                    onClick = onDelete,
+                    enabled = !isAkunSendiri
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.admin_user_cd_delete),
+                        tint = if (isAkunSendiri) {
+                            colorResource(R.color.questify_text_muted).copy(alpha = 0.4f)
+                        } else {
+                            colorResource(R.color.questify_error_text)
+                        }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_sm)))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = infoBaris,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colorResource(R.color.questify_text_muted),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_sm)))
+                BadgeRoleUser(role = user.role)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BadgeRoleUser(role: String) {
+    val accent = colorResource(
+        when (role.uppercase()) {
+            "ADMIN" -> R.color.questify_badge_admin
+            "DOSEN" -> R.color.questify_badge_dosen
+            else -> R.color.questify_badge_mhs
+        }
+    )
+    Surface(
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_pill)),
+        color = accent.copy(alpha = 0.22f),
+        border = BorderStroke(
+            dimensionResource(R.dimen.stroke_thin),
+            accent.copy(alpha = 0.65f)
+        )
+    ) {
+        Text(
+            text = role.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colorResource(R.color.questify_text_primary),
+            maxLines = 1,
+            modifier = Modifier.padding(
+                horizontal = dimensionResource(R.dimen.badge_pad_h),
+                vertical = dimensionResource(R.dimen.badge_pad_v)
+            )
+        )
+    }
+}
+
+@Composable
+private fun resolveLabelNomorInduk(role: String): String = when (role.uppercase()) {
+    "ADMIN" -> stringResource(R.string.admin_user_label_nip_short)
+    "DOSEN" -> stringResource(R.string.admin_user_label_nidn_short)
+    "MAHASISWA" -> stringResource(R.string.admin_user_label_nim_short)
+    else -> stringResource(R.string.admin_user_label_nomor_induk_default)
+}
+
+@Composable
+private fun adminUserInputColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = colorResource(R.color.questify_text_primary),
+    unfocusedTextColor = colorResource(R.color.questify_text_primary),
+    disabledTextColor = colorResource(R.color.questify_text_muted),
+    focusedContainerColor = colorResource(R.color.questify_input_bg),
+    unfocusedContainerColor = colorResource(R.color.questify_input_bg),
+    focusedBorderColor = colorResource(R.color.questify_primary),
+    unfocusedBorderColor = colorResource(R.color.questify_glass_border),
+    errorBorderColor = colorResource(R.color.questify_error_border),
+    focusedLabelColor = colorResource(R.color.questify_text_primary),
+    unfocusedLabelColor = colorResource(R.color.questify_text_secondary),
+    focusedPlaceholderColor = colorResource(R.color.questify_text_muted),
+    unfocusedPlaceholderColor = colorResource(R.color.questify_text_muted),
+    focusedLeadingIconColor = colorResource(R.color.questify_text_primary),
+    unfocusedLeadingIconColor = colorResource(R.color.questify_text_secondary),
+    focusedTrailingIconColor = colorResource(R.color.questify_text_primary),
+    unfocusedTrailingIconColor = colorResource(R.color.questify_text_secondary),
+    cursorColor = colorResource(R.color.questify_text_primary)
+)
 
 private fun bacaCsvSebagaiMultipart(context: Context, uri: Uri): Result<MultipartBody.Part> =
     runCatching {
@@ -834,117 +1387,4 @@ private fun ambilNamaFileDariUri(context: Context, uri: Uri): String? {
             }
         }
     }.getOrNull()
-}
-
-@Composable
-private fun KartuItemKelolaUser(
-    user: DataUser,
-    isAkunSendiri: Boolean,
-    onClick: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = user.namaLengkap?.takeIf { it.isNotBlank() } ?: user.email,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = user.email,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit pengguna",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-                IconButton(
-                    onClick = onDelete,
-                    enabled = !isAkunSendiri
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Hapus pengguna",
-                        tint = if (isAkunSendiri) {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val info = buildString {
-                    val labelId = labelNomorIndukUntukRole(user.role)
-                    if (!user.nomorInduk.isNullOrBlank()) {
-                        append("$labelId: ${user.nomorInduk}")
-                    } else {
-                        append("$labelId: -")
-                    }
-                    if (user.role.equals("MAHASISWA", ignoreCase = true) && !user.kelas.isNullOrBlank()) {
-                        append("  •  Kelas ${user.kelas}")
-                    }
-                    if (isAkunSendiri) {
-                        append("  •  Akun aktif")
-                    }
-                }
-                Text(
-                    text = info,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                BadgeRoleUser(role = user.role)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun BadgeRoleUser(role: String) {
-    val (bg, fg) = when (role.uppercase()) {
-        "ADMIN" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        "DOSEN" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-    }
-    Surface(color = bg, shape = MaterialTheme.shapes.small) {
-        Text(
-            text = role.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = fg,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-    }
 }

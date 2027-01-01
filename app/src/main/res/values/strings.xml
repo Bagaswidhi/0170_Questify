@@ -192,14 +192,13 @@
 
     <string name="home_dosen_menu_analitik_title">Dashboard Kelas</string>
     <string name="home_dosen_menu_analitik_desc">Pantau progres skor dan sebaran predikat mahasiswa per kelas.</string>
-    <string name="home_dosen_menu_analitik_disabled">Tersedia setelah layar Analitik Dosen disambungkan.</string>
+    <string name="home_dosen_menu_analitik_disabled">Tersedia setelah layar Dashboard Kelas disambungkan.</string>
     <string name="home_dosen_menu_analitik_tag">Laporan</string>
 
     <string name="home_dosen_workflow_title">Alur Pengajaran</string>
     <string name="home_dosen_workflow_step_1">Unggah materi PDF pada menu Kelola Modul.</string>
     <string name="home_dosen_workflow_step_2">Susun soal evaluasi di Kelola Challenge per modul.</string>
-    <string name="home_dosen_workflow_step_3">Pantau nilai, percobaan, dan predikat di Analitik Kelas.</string>
-
+    <string name="home_dosen_workflow_step_3">Pantau nilai, percobaan, dan predikat di Dashboard Kelas.</string>
 
     <!-- Challenge Mahasiswa (Daftar & Mode Pengerjaan) -->
     <string name="mhs_challenge_title">Daftar Challenge</string>
@@ -241,29 +240,13 @@
     <string name="mhs_quiz_result_btn_back">Kembali ke Daftar</string>
     <string name="cd_option_selected">Opsi terpilih</string>
 
-    <!-- Analitik Mahasiswa -->
-    <string name="mhs_analitik_title">Analitik Saya</string>
-    <string name="mhs_analitik_subtitle">Pantau progres pengerjaan dan riwayat nilai Anda</string>
-    <string name="mhs_analitik_search_placeholder">Cari judul challenge atau modul…</string>
-    <string name="mhs_analitik_section_progres">Progres Pengerjaan</string>
-    <string name="mhs_analitik_progres_count">%1$d / %2$d</string>
-    <string name="mhs_analitik_progres_desc">%1$d dari %2$d challenge telah dikerjakan (%3$d%%)</string>
-    <string name="mhs_analitik_filter_note">Total challenge tersedia dihitung dari seluruh challenge aktif, sedangkan jumlah dikerjakan dan riwayat mengikuti filter saat ini.</string>
-    <string name="mhs_analitik_metric_dikerjakan">Dikerjakan</string>
-    <string name="mhs_analitik_metric_tertinggi">Skor Tertinggi</string>
-    <string name="mhs_analitik_metric_rata_skor">Rata-rata Skor Akhir</string>
-    <string name="mhs_analitik_metric_rata_bobot">Rata-rata Bobot</string>
-    <string name="mhs_analitik_section_riwayat">Riwayat Pengerjaan</string>
-    <string name="mhs_analitik_riwayat_count">%1$d data</string>
-    <string name="mhs_analitik_riwayat_empty">Belum ada riwayat pengerjaan yang sesuai dengan filter saat ini.</string>
-
     <!-- Hasil & Analitik Mahasiswa -->
     <string name="hasil_mhs_title">Hasil &amp; Analitik</string>
     <string name="hasil_mhs_subtitle">Pantau progres pengerjaan dan riwayat nilai Anda</string>
     <string name="hasil_mhs_search_placeholder">Cari judul challenge atau modul…</string>
     <string name="hasil_mhs_section_progres">Progres Pengerjaan</string>
-    <string name="hasil_mhs_progres_count">%1$d / \%2$d</string>
-    <string name="hasil_mhs_progres_desc">%1$d dari %2$d challenge telah dikerjakan (\%3$d%%)</string>
+    <string name="hasil_mhs_progres_count">%1$d / %2$d</string>
+    <string name="hasil_mhs_progres_desc">%1$d dari %2$d challenge telah dikerjakan (%3$d%%)</string>
     <string name="hasil_mhs_filter_note">Total challenge tersedia dihitung dari seluruh challenge aktif, sedangkan jumlah dikerjakan dan riwayat mengikuti filter saat ini.</string>
     <string name="hasil_mhs_metric_dikerjakan">Dikerjakan</string>
     <string name="hasil_mhs_metric_tertinggi">Skor Tertinggi</string>
@@ -278,15 +261,13 @@
     <string name="hasil_mhs_detail_dosen_label">Dosen Pengampu</string>
     <string name="hasil_mhs_detail_waktu_label">Terakhir Dikirim</string>
     <string name="hasil_mhs_detail_score_label">Skor Akhir</string>
-
-
     <!-- Beranda Mahasiswa -->
     <string name="home_mhs_title">Beranda Mahasiswa</string>
     <string name="home_mhs_subtitle">Portal belajar Questify</string>
     <string name="home_mhs_logout">Keluar</string>
     <string name="home_mhs_logout_title">Konfirmasi Keluar</string>
     <string name="home_mhs_logout_message">Apakah Anda yakin ingin keluar dari akun Mahasiswa ini?</string>
-    <string name="home_mhs_greeting">Halo,</string>
+    <string name="home_mhs_greeting">Halo</string>
     <string name="home_mhs_fallback_name">Selamat Datang</string>
     <string name="home_mhs_role_badge">MAHASISWA</string>
     <string name="home_mhs_status_active">Aktif</string>
@@ -335,7 +316,7 @@
     <string name="challenge_import_dialog_title">Import Challenge dari CSV</string>
     <string name="challenge_import_guide_title">Format Kolom CSV</string>
     <string name="challenge_import_guide_header">nomor_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci_jawaban</string>
-    <string name="challenge_import_guide_rules">• Pilih modul &amp; isi judul challenge di atas terlebih dahulu.\n• kolom nomor_soal opsional (kosong = diurutkan otomatis).\n• Opsi A–D wajib diisi, maks. 255 karakter, dan tidak boleh sama.\n• kunci_jawaban wajib A, B, C, atau D.\n• Baris tidak valid dilewati; soal valid tetap dibuat menjadi challenge baru.</string>
+    <string name="challenge_import_guide_rules">• Pilih modul &amp; isi judul challenge di atas terlebih dahulu.\n• Kolom nomor_soal opsional (kosong = diurutkan otomatis).\n• Opsi A–D wajib diisi, maks. 255 karakter, dan tidak boleh sama.\n• kunci_jawaban wajib A, B, C, atau D.\n• Baris tidak valid dilewati; soal valid tetap dibuat menjadi challenge baru.</string>
     <string name="challenge_import_download_template">Unduh Template CSV</string>
     <string name="challenge_import_pick_file">Pilih &amp; Import CSV</string>
     <string name="challenge_import_template_saved">Template CSV berhasil disimpan.</string>
@@ -362,5 +343,208 @@
     <string name="hasil_mhs_distribusi_empty">Belum ada challenge dengan predikat ini.</string>
     <string name="hasil_mhs_distribusi_item_meta">Skor %1$s • Percobaan %2$dx</string>
     <string name="hasil_mhs_distribusi_tap_hint">Ketuk challenge untuk melihat detail hasil</string>
+    <string name="mhs_challenge_retry_locked_hint">Predikat Anda (%1$s) sudah memenuhi batas minimal B, sehingga challenge ini tidak dapat dikerjakan ulang. Hanya predikat BC, C, D, dan E yang boleh mengulang.</string>
+    <string name="mhs_challenge_btn_completed">Sudah Tuntas</string>
+
+    <!-- Beranda Admin -->
+    <string name="home_admin_title">Beranda Admin</string>
+    <string name="home_admin_subtitle">Panel administrasi Questify</string>
+    <string name="home_admin_logout_title">Konfirmasi Keluar</string>
+    <string name="home_admin_logout_message">Apakah Anda yakin ingin keluar dari akun Admin ini?</string>
+    <string name="home_admin_greeting">Halo,</string>
+    <string name="home_admin_fallback_name">Panel Administrator</string>
+    <string name="home_admin_role_badge">ADMIN</string>
+    <string name="home_admin_status_active">Aktif</string>
+    <string name="home_admin_nip_label">NIP TU</string>
+    <string name="home_admin_menu_section">Menu Administrasi</string>
+    <string name="home_admin_menu_count">%1$d aktif</string>
+    <string name="home_admin_menu_user_title">Kelola Pengguna</string>
+    <string name="home_admin_menu_user_desc">Tambah, lihat detail, perbarui, dan hapus akun Admin, Dosen, serta Mahasiswa.</string>
+    <string name="home_admin_menu_user_tag">CRUDS</string>
+    <string name="home_admin_menu_analitik_title">Analitik Pengguna</string>
+    <string name="home_admin_menu_analitik_desc">Lihat ringkasan jumlah akun, komposisi peran, sebaran kelas, dan akun terbaru.</string>
+    <string name="home_admin_menu_analitik_tag">Laporan</string>
+    <string name="home_admin_note_title">Catatan Administrasi</string>
+    <string name="home_admin_note_desc">Seluruh akun Admin, Dosen, dan Mahasiswa dikelola terpusat dari panel ini.</string>
+
+    <!-- Admin: Kelola, Detail, Entry & Edit Pengguna -->
+    <string name="admin_user_subtitle">Kelola akun Admin, Dosen, dan Mahasiswa</string>
+    <string name="admin_user_search_placeholder">Cari nama, email, atau nomor induk…</string>
+    <string name="admin_user_filter_all_roles">Semua Peran</string>
+    <string name="admin_user_cd_add">Tambah pengguna</string>
+    <string name="admin_user_cd_edit">Edit pengguna</string>
+    <string name="admin_user_cd_delete">Hapus pengguna</string>
+    <string name="admin_user_empty_filtered">Tidak ada pengguna yang sesuai dengan filter.</string>
+    <string name="admin_user_empty_default">Belum ada pengguna. Tekan tombol + untuk menambahkan.</string>
+    <string name="admin_user_active_account">Akun aktif</string>
+    <string name="admin_user_label_nip_short">NIP TU</string>
+    <string name="admin_user_label_nidn_short">NIDN</string>
+    <string name="admin_user_label_nim_short">NIM</string>
+    <string name="admin_user_label_nomor_induk_default">Nomor Induk</string>
+    <string name="admin_user_kelas_item">Kelas %1$s</string>
+
+    <string name="admin_user_delete_title">Hapus Pengguna</string>
+    <string name="admin_user_delete_message">Apakah Anda yakin ingin menghapus akun \"%1$s\"?</string>
+    <string name="admin_user_detail_subtitle">Rincian identitas &amp; peran akun</string>
+    <string name="admin_user_detail_section_info">Informasi Akun</string>
+    <string name="admin_user_label_id_akun">ID Akun</string>
+    <string name="admin_user_value_id_akun">#%1$d</string>
+    <string name="admin_user_label_nama_lengkap">Nama Lengkap</string>
+    <string name="admin_user_label_peran">Peran</string>
+    <string name="admin_user_label_kelas">Kelas</string>
+    <string name="admin_user_btn_edit">Edit Pengguna</string>
+    <string name="admin_user_btn_delete">Hapus Pengguna</string>
+    <string name="admin_user_self_delete_hint">Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif digunakan.</string>
+
+    <string name="admin_user_entry_subtitle">Daftarkan akun baru ke sistem Questify</string>
+    <string name="admin_user_edit_subtitle">Perbarui peran, profil, atau kata sandi akun</string>
+    <string name="admin_user_label_peran_pengguna">Peran Pengguna</string>
+    <string name="admin_user_form_section_credential">Kredensial Login</string>
+    <string name="admin_user_form_section_profile">Data Profil</string>
+    <string name="admin_user_placeholder_email">contoh@questify.ac.id</string>
+    <string name="admin_user_password_helper">Minimal 6 karakter.</string>
+    <string name="admin_user_action_show">Lihat</string>
+    <string name="admin_user_action_hide">Tutup</string>
+    <string name="admin_user_label_nip">NIP TU / Admin</string>
+    <string name="admin_user_nip_helper">Hanya angka, maks. 18 digit.</string>
+    <string name="admin_user_label_nama_tu">Nama TU / Admin</string>
+    <string name="admin_user_label_nidn">NIDN</string>
+    <string name="admin_user_nidn_helper">Hanya angka, maks. 10 digit.</string>
+    <string name="admin_user_label_nama_dosen">Nama Dosen</string>
+    <string name="admin_user_label_nim">NIM</string>
+    <string name="admin_user_nim_helper">Hanya angka, maks. 15 digit.</string>
+    <string name="admin_user_label_nama_mhs">Nama Mahasiswa</string>
+    <string name="admin_user_placeholder_kelas">Pilih kelas (A–Z)</string>
+    <string name="admin_user_cd_pick_kelas">Pilih kelas</string>
+    <string name="admin_user_btn_save">Simpan Pengguna</string>
+    <string name="admin_user_btn_save_changes">Simpan Perubahan</string>
+    <string name="admin_user_saving">Menyimpan…</string>
+    <string name="admin_user_role_change_warning">Peran akan diubah dari %1$s menjadi %2$s. Lengkapi data profil sesuai peran baru.</string>
+    <string name="admin_user_label_password_new">Password Baru (Opsional)</string>
+    <string name="admin_user_placeholder_password_new">Kosongkan jika tidak ingin mengganti password</string>
+    <string name="admin_user_password_edit_helper">Biarkan kosong bila tetap memakai password lama (min. 6 karakter jika diisi).</string>
+
+    <!-- Admin: Import CSV Pengguna -->
+    <string name="admin_import_choice_title">Tambah Pengguna</string>
+    <string name="admin_import_choice_subtitle">Pilih metode penambahan akun pengguna:</string>
+    <string name="admin_import_choice_manual_title">Tambah Manual</string>
+    <string name="admin_import_choice_manual_desc">Input satu akun ADMIN, DOSEN, atau MAHASISWA lewat formulir.</string>
+    <string name="admin_import_choice_csv_title">Import dari File CSV</string>
+    <string name="admin_import_choice_csv_desc">Tambahkan banyak pengguna sekaligus dari berkas .csv.</string>
+    <string name="admin_import_dialog_title">Import Pengguna dari CSV</string>
+    <string name="admin_import_guide_subtitle">Gunakan baris header wajib berikut (pemisah koma atau titik koma):</string>
+    <string name="admin_import_guide_header">role,email,password,nomor_induk,nama_lengkap,kelas</string>
+    <string name="admin_import_guide_rules">• Password awal wajib diisi pada file CSV.\n• Kolom role: ADMIN, DOSEN, atau MAHASISWA.\n• Kolom kelas wajib untuk MAHASISWA (kosongkan untuk ADMIN/DOSEN).\n• Baris error atau duplikat hanya menggagalkan baris tersebut.</string>
+    <string name="admin_import_download_template">Unduh Template CSV</string>
+    <string name="admin_import_pick_file">Pilih File CSV</string>
+    <string name="admin_import_loading_title">Mengimpor Pengguna</string>
+    <string name="admin_import_loading_message">Sedang memproses dan memvalidasi file CSV…</string>
+    <string name="admin_import_template_saved">Template CSV berhasil disimpan.</string>
+    <string name="admin_import_template_failed">Gagal menyimpan template CSV.</string>
+    <string name="admin_import_read_failed">Gagal membaca file CSV yang dipilih.</string>
+    <string name="admin_import_result_empty">File CSV Kosong</string>
+    <string name="admin_import_result_success">Import CSV Berhasil</string>
+    <string name="admin_import_result_partial">Import Selesai dengan Peringatan</string>
+    <string name="admin_import_result_failed">Semua Baris Gagal Diimpor</string>
+    <string name="admin_import_stat_total">Total</string>
+    <string name="admin_import_stat_success">Berhasil</string>
+    <string name="admin_import_stat_failed">Gagal</string>
+    <string name="admin_import_error_list_title">Rincian baris yang gagal (%1$d):</string>
+    <string name="admin_import_error_row_with_id">Baris %1$d (%2$s)</string>
+    <string name="admin_import_error_row_only">Baris %1$d</string>
+
+    <!-- Admin: Analitik Pengguna -->
+    <string name="admin_analitik_subtitle">Ringkasan akun, peran, dan sebaran kelas</string>
+    <string name="admin_analitik_empty">Belum ada data pengguna di sistem.</string>
+    <string name="admin_analitik_metric_total">Total Pengguna</string>
+    <string name="admin_analitik_metric_admin">Admin</string>
+    <string name="admin_analitik_metric_dosen">Dosen</string>
+    <string name="admin_analitik_metric_mhs">Mahasiswa</string>
+    <string name="admin_analitik_section_role">Komposisi Peran</string>
+    <string name="admin_analitik_section_kelas">Sebaran Mahasiswa per Kelas</string>
+    <string name="admin_analitik_section_recent">Akun Terbaru</string>
+    <string name="admin_analitik_section_list">Daftar Pengguna (%1$d)</string>
+    <string name="admin_analitik_filter_all_kelas">Semua Kelas</string>
+
+    <!-- Modul (Dosen, Mahasiswa & Detail) -->
+    <string name="modul_kelola_subtitle">Unggah dan kelola materi pembelajaran PDF</string>
+    <string name="modul_mhs_subtitle">Pelajari materi &amp; unduh PDF untuk akses luring</string>
+    <string name="modul_search_placeholder">Cari judul, deskripsi, atau dosen…</string>
+    <string name="modul_filter_all">Semua Modul</string>
+    <string name="modul_filter_mine">Modul Saya</string>
+    <string name="modul_fab_add">Tambah Modul</string>
+    <string name="modul_cd_add">Tambah modul</string>
+    <string name="modul_cd_edit">Edit modul</string>
+    <string name="modul_cd_delete">Hapus modul</string>
+    <string name="modul_empty_filter">Tidak ada modul yang sesuai dengan filter.</string>
+    <string name="modul_empty_kelola">Belum ada modul. Tekan tombol + untuk mengunggah.</string>
+    <string name="modul_empty_search_mhs">Tidak ada modul yang cocok dengan \"%1$s\".</string>
+    <string name="modul_empty_mhs">Belum ada modul pembelajaran yang tersedia.</string>
+    <string name="modul_reset_search">Reset Pencarian</string>
+    <string name="modul_badge_owner">Milik Anda</string>
+    <string name="modul_dosen_prefix">Dosen: %1$s</string>
+    <string name="modul_badge_offline">Luring</string>
+    <string name="modul_badge_offline_long">Tersimpan Luring</string>
+    <string name="modul_badge_challenge_count">%1$d Challenge</string>
+    <string name="modul_delete_title">Hapus Modul</string>
+    <string name="modul_delete_message">Apakah Anda yakin ingin menghapus modul \"%1$s\"? Berkas PDF terkait juga akan dihapus dari server.</string>
+    <string name="modul_deleting">Menghapus…</string>
+    <string name="modul_default_filename">dokumen.pdf</string>
+
+    <!-- Detail & Pratinjau PDF Modul -->
+    <string name="detail_modul_subtitle">Informasi materi, berkas PDF, &amp; akses luring</string>
+    <string name="detail_modul_lecturer_format">Pengampu: %1$s (NIDN: %2$s)</string>
+    <string name="detail_modul_section_desc">Deskripsi</string>
+    <string name="detail_modul_offline_ready_desc">Siap dibaca tanpa koneksi internet.</string>
+    <string name="detail_modul_online_desc">Unduh PDF untuk membaca secara luring.</string>
+    <string name="detail_modul_btn_open_pdf">Buka PDF</string>
+    <string name="detail_modul_btn_preview_in_app">Pratinjau di Aplikasi</string>
+    <string name="detail_modul_btn_delete_offline">Hapus Salinan Luring</string>
+    <string name="detail_modul_btn_loading_preview">Memuat pratinjau…</string>
+    <string name="detail_modul_btn_preview">Pratinjau PDF</string>
+    <string name="detail_modul_btn_downloading">Mengunduh PDF…</string>
+    <string name="detail_modul_btn_download">Unduh PDF</string>
+    <string name="detail_modul_btn_download_offline">Unduh untuk Luring</string>
+    <string name="detail_modul_btn_view_challenges">Lihat Challenge Terkait (%1$d)</string>
+    <string name="detail_modul_error_no_pdf_app">Tidak ditemukan aplikasi pembaca PDF di perangkat ini.</string>
+    <string name="detail_modul_error_fileprovider">Konfigurasi FileProvider belum sesuai untuk folder modul/.</string>
+    <string name="detail_modul_error_open_pdf">Gagal membuka berkas PDF.</string>
+    <string name="detail_modul_cd_close_preview">Tutup pratinjau</string>
+    <string name="detail_modul_cd_prev_page">Halaman sebelumnya</string>
+    <string name="detail_modul_cd_next_page">Halaman berikutnya</string>
+    <string name="detail_modul_preview_page_counter">Halaman %1$d / %2$d</string>
+    <string name="detail_modul_preview_page_cd">Halaman %1$d dari %2$d</string>
+    <string name="detail_modul_preview_zoom_hint">Cubit atau ketuk 2x untuk zoom</string>
+    <string name="detail_modul_preview_preparing">Menyiapkan pratinjau…</string>
+    <string name="detail_modul_preview_error_empty">Berkas PDF pratinjau tidak ditemukan atau kosong.</string>
+    <string name="detail_modul_preview_error_no_pages">Dokumen PDF tidak memiliki halaman.</string>
+    <string name="detail_modul_preview_error_password">Dokumen PDF dilindungi kata sandi dan tidak dapat dipratinjau.</string>
+    <string name="detail_modul_preview_error_render">Gagal merender pratinjau dokumen PDF.</string>
+
+    <!-- Form Tambah & Edit Modul -->
+    <string name="modul_form_entry_subtitle">Unggah materi baru dalam format PDF</string>
+    <string name="modul_form_edit_subtitle">Perbarui informasi atau ganti berkas PDF modul</string>
+    <string name="modul_form_label_judul">Judul Modul</string>
+    <string name="modul_form_placeholder_judul">Contoh: Pertemuan 1 Pengantar Basis Data</string>
+    <string name="modul_form_label_deskripsi">Deskripsi Modul</string>
+    <string name="modul_form_placeholder_deskripsi">Tuliskan ringkasan materi pada modul ini…</string>
+    <string name="modul_form_char_counter">%1$d/%2$d</string>
+    <string name="modul_form_pdf_section_entry">Berkas PDF Modul (Maks. 10 MB)</string>
+    <string name="modul_form_pdf_section_edit">Berkas PDF Modul</string>
+    <string name="modul_form_pdf_size_preview">Pratinjau ukuran lokal: %1$s</string>
+    <string name="modul_form_pdf_new_label">File baru: %1$s</string>
+    <string name="modul_form_pdf_current_label">File saat ini: %1$s</string>
+    <string name="modul_form_pdf_replace_hint">File PDF lama akan diganti saat disimpan.</string>
+    <string name="modul_form_pdf_keep_hint">Biarkan kosong jika tidak ingin mengganti berkas PDF.</string>
+    <string name="modul_form_pdf_remove_cd">Hapus file terpilih</string>
+    <string name="modul_form_pdf_cancel_replace_cd">Batal ganti file</string>
+    <string name="modul_form_pdf_choose">Pilih File PDF</string>
+    <string name="modul_form_pdf_change">Ganti File PDF</string>
+    <string name="modul_form_pdf_change_optional">Ganti File PDF (Opsional)</string>
+    <string name="modul_form_pdf_choose_other">Pilih File PDF Lain</string>
+    <string name="modul_form_submit_entry">Unggah Modul</string>
+    <string name="modul_form_submitting_entry">Mengunggah…</string>
+    <string name="modul_form_submit_edit">Simpan Perubahan</string>
+    <string name="modul_form_submitting_edit">Menyimpan…</string>
 
 </resources>

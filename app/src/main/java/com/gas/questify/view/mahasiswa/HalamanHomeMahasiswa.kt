@@ -71,9 +71,6 @@ fun HalamanHomeMahasiswa(
 ) {
     var tampilkanDialogLogout by remember { mutableStateOf(false) }
 
-    val jumlahMenuAktif = 1 +
-            (if (onNavigateToChallenge != null) 1 else 0) +
-            (if (onNavigateToHasil != null) 1 else 0)
 
     QuestifyGradientBackground(modifier = modifier) {
         Scaffold(
@@ -103,29 +100,13 @@ fun HalamanHomeMahasiswa(
                     kelas = kelas
                 )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = dimensionResource(R.dimen.spacing_xs)),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_mhs_menu_section),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorResource(R.color.questify_text_primary)
-                    )
-                    HomeMhsBadgePill(
-                        text = stringResource(
-                            R.string.home_mhs_menu_active_count,
-                            jumlahMenuAktif
-                        ),
-                        bgColor = colorResource(R.color.questify_chip_bg),
-                        borderColor = colorResource(R.color.questify_glass_border),
-                        textColor = colorResource(R.color.questify_text_secondary)
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.home_mhs_menu_section),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorResource(R.color.questify_text_primary),
+                    modifier = Modifier.padding(top = dimensionResource(R.dimen.spacing_xs))
+                )
 
                 KartuMenuMahasiswa(
                     judul = stringResource(R.string.home_mhs_menu_modul_title),
@@ -367,19 +348,14 @@ private fun HeroProfilMahasiswaCard(
 
                     if (hasNama) {
                         Text(
-                            text = stringResource(R.string.home_mhs_greeting),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colorResource(R.color.questify_text_secondary)
+                            text = namaTampil,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colorResource(R.color.questify_text_primary),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = namaTampil,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colorResource(R.color.questify_text_primary),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
 

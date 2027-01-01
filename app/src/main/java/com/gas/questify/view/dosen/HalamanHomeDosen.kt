@@ -111,15 +111,6 @@ fun HalamanHomeDosen(
                         fontWeight = FontWeight.SemiBold,
                         color = colorResource(R.color.questify_text_primary)
                     )
-                    HomeBadgePill(
-                        text = stringResource(
-                            R.string.home_dosen_menu_active_count,
-                            jumlahMenuAktif
-                        ),
-                        bgColor = colorResource(R.color.questify_chip_bg),
-                        borderColor = colorResource(R.color.questify_glass_border),
-                        textColor = colorResource(R.color.questify_text_secondary)
-                    )
                 }
 
                 KartuMenuDosen(
@@ -356,12 +347,6 @@ private fun HeroProfilDosenCard(
                             )
                         }
                     }
-
-                    Text(
-                        text = stringResource(R.string.home_dosen_greeting),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorResource(R.color.questify_text_secondary)
-                    )
                     Text(
                         text = namaTampil,
                         style = MaterialTheme.typography.titleMedium,

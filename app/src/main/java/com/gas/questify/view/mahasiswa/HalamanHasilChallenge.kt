@@ -84,6 +84,7 @@ import com.gas.questify.R
 import com.gas.questify.modeldata.DataProgressMahasiswa
 import com.gas.questify.modeldata.ItemProgresChallenge
 import com.gas.questify.modeldata.RingkasanMahasiswa
+import com.gas.questify.modeldata.bolehMengulangChallenge
 import com.gas.questify.view.QuestifyGradientBackground
 import com.gas.questify.viewmodel.PenyediaViewModel
 import com.gas.questify.viewmodel.mahasiswa.HasilChallengeUiState
@@ -280,9 +281,11 @@ fun HalamanHasilChallenge(
                 item = itemTerpilih,
                 onDismiss = viewModel::tutupDetailHasil,
                 onKerjakanUlang = {
-                    val targetId = itemTerpilih.idChallenge
-                    viewModel.tutupDetailHasil()
-                    onChallengeClick(targetId)
+                    if (bolehMengulangChallenge(itemTerpilih.predikat)) {
+                        val targetId = itemTerpilih.idChallenge
+                        viewModel.tutupDetailHasil()
+                        onChallengeClick(targetId)
+                    }
                 }
             )
         }
@@ -1127,6 +1130,7 @@ private fun DialogDetailHasilChallenge(
         ?: stringResource(R.string.common_empty_dash)
     val accentColor = hasilPredikatText(predikat)
     val rentangPredikat = HasilChallengeViewModel.RENTANG_PREDIKAT[predikat]
+    val bisaMengulang = bolehMengulangChallenge(item.predikat)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1244,10 +1248,16 @@ private fun DialogDetailHasilChallenge(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
-                    color = colorResource(R.color.questify_warning_bg),
+                    color = colorResource(
+                        if (bisaMengulang) R.color.questify_warning_bg
+                        else R.color.questify_info_bg
+                    ),
                     border = BorderStroke(
                         dimensionResource(R.dimen.stroke_thin),
-                        colorResource(R.color.questify_warning_border)
+                        colorResource(
+                            if (bisaMengulang) R.color.questify_warning_border
+                            else R.color.questify_info_border
+                        )
                     )
                 ) {
                     Row(
@@ -1260,13 +1270,26 @@ private fun DialogDetailHasilChallenge(
                         Icon(
                             imageVector = Icons.Rounded.Info,
                             contentDescription = stringResource(R.string.cd_info_icon),
-                            tint = colorResource(R.color.questify_warning_text),
+                            tint = colorResource(
+                                if (bisaMengulang) R.color.questify_warning_text
+                                else R.color.questify_info_text
+                            ),
                             modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
                         )
                         Text(
-                            text = stringResource(R.string.mhs_challenge_retry_hint),
+                            text = if (bisaMengulang) {
+                                stringResource(R.string.mhs_challenge_retry_hint)
+                            } else {
+                                stringResource(
+                                    R.string.mhs_challenge_retry_locked_hint,
+                                    predikat.ifBlank { stringResource(R.string.common_empty_dash) }
+                                )
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = colorResource(R.color.questify_warning_text)
+                            color = colorResource(
+                                if (bisaMengulang) R.color.questify_warning_text
+                                else R.color.questify_info_text
+                            )
                         )
                     }
                 }
@@ -1283,10 +1306,13 @@ private fun DialogDetailHasilChallenge(
         confirmButton = {
             Button(
                 onClick = onKerjakanUlang,
+                enabled = bisaMengulang,
                 shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colorResource(R.color.questify_primary),
-                    contentColor = colorResource(R.color.questify_text_primary)
+                    contentColor = colorResource(R.color.questify_text_primary),
+                    disabledContainerColor = colorResource(R.color.questify_primary_disabled),
+                    disabledContentColor = colorResource(R.color.questify_text_secondary)
                 )
             ) {
                 Icon(

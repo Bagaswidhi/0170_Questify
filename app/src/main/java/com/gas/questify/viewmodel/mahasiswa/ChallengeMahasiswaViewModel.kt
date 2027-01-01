@@ -199,6 +199,29 @@ class ChallengeMahasiswaViewModel(
         soalLoadJob = viewModelScope.launch {
             try {
                 val detail = repositoryChallenge.getChallengeById(idChallenge)
+                val hasilSebelumnya = detail.hasilSaya
+                if (hasilSebelumnya != null && !hasilSebelumnya.bolehDikerjakanUlang) {
+                    val predikatText = hasilSebelumnya.predikat
+                        ?.trim()
+                        ?.uppercase()
+                        ?.ifBlank { "-" } ?: "-"
+                    val labelText = hasilSebelumnya.labelPredikat
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                    val predikatTampil = if (labelText != null) {
+                        "$predikatText ($labelText)"
+                    } else {
+                        predikatText
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isLoadingSoal = false,
+                            challengeAktif = null,
+                            errorSoal = "Challenge ini sudah selesai dengan predikat $predikatTampil dan tidak dapat dikerjakan ulang. Hanya predikat BC, C, D, dan E yang boleh mengulang."
+                        )
+                    }
+                    return@launch
+                }
                 val soalUrut = detail.soal.sortedBy { it.nomorSoal }
                 _uiState.update {
                     it.copy(
@@ -262,6 +285,17 @@ class ChallengeMahasiswaViewModel(
         val challenge = state.challengeAktif ?: return
         if (state.isSubmitting) return
 
+        val hasilSebelumnya = challenge.hasilSaya
+        if (hasilSebelumnya != null && !hasilSebelumnya.bolehDikerjakanUlang) {
+            _uiState.update {
+                it.copy(
+                    tampilkanDialogSubmit = false,
+                    pesanFeedback = "Challenge ini tidak dapat dikerjakan ulang karena predikat Anda sudah memenuhi batas minimal B."
+                )
+            }
+            return
+        }
+
         if (challenge.soal.isEmpty()) {
             _uiState.update { it.copy(pesanFeedback = "Challenge ini belum memiliki soal.") }
             return
@@ -291,6 +325,17 @@ class ChallengeMahasiswaViewModel(
         val state = _uiState.value
         val challenge = state.challengeAktif ?: return
         if (state.isSubmitting) return
+
+        val hasilSebelumnya = challenge.hasilSaya
+        if (hasilSebelumnya != null && !hasilSebelumnya.bolehDikerjakanUlang) {
+            _uiState.update {
+                it.copy(
+                    tampilkanDialogSubmit = false,
+                    pesanFeedback = "Challenge ini tidak dapat dikerjakan ulang karena predikat Anda sudah memenuhi batas minimal B."
+                )
+            }
+            return
+        }
 
         if (!state.semuaSoalTerjawab) {
             _uiState.update {

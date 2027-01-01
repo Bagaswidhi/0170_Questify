@@ -238,11 +238,14 @@ fun HalamanChallengeMahasiswa(
                             onNavigateToHasilChallenge()
                         },
                         onKerjakanUlang = {
-                            val targetId = uiState.challengeAktif?.idChallenge ?: lastChallengeId
-                            if (targetId != null && targetId > 0) {
-                                viewModel.mulaiChallenge(targetId)
-                            } else {
-                                kembaliKeDaftar()
+                            val hasilTerakhir = uiState.hasilSubmitTerakhir
+                            if (hasilTerakhir == null || hasilTerakhir.bolehDikerjakanUlang) {
+                                val targetId = uiState.challengeAktif?.idChallenge ?: lastChallengeId
+                                if (targetId != null && targetId > 0) {
+                                    viewModel.mulaiChallenge(targetId)
+                                } else {
+                                    kembaliKeDaftar()
+                                }
                             }
                         },
                         onKembaliDaftar = kembaliKeDaftar
@@ -663,6 +666,8 @@ private fun ChallengeMhsItemCard(
 ) {
     val hasil = challenge.hasilSaya
     val sudahDikerjakan = hasil != null
+    val bisaMengulang = hasil?.bolehDikerjakanUlang ?: false
+    val bisaDikerjakan = !sudahDikerjakan || bisaMengulang
     val predikat = hasil?.predikat.orEmpty().uppercase()
     val labelPredikat = hasil?.labelPredikat
         ?: LABEL_PREDIKAT_MAP[predikat]
@@ -670,6 +675,7 @@ private fun ChallengeMhsItemCard(
 
     Surface(
         onClick = onClick,
+        enabled = bisaDikerjakan,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
         color = colorResource(R.color.questify_glass_surface),
@@ -797,71 +803,140 @@ private fun ChallengeMhsItemCard(
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = stringResource(R.string.cd_info_icon),
-                        tint = colorResource(R.color.questify_text_muted),
-                        modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
-                    )
-                    Text(
-                        text = stringResource(R.string.mhs_challenge_retry_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorResource(R.color.questify_text_muted)
-                    )
+                if (bisaMengulang) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = stringResource(R.string.cd_info_icon),
+                            tint = colorResource(R.color.questify_text_muted),
+                            modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                        )
+                        Text(
+                            text = stringResource(R.string.mhs_challenge_retry_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorResource(R.color.questify_text_muted)
+                        )
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        color = colorResource(R.color.questify_info_bg),
+                        border = BorderStroke(
+                            dimensionResource(R.dimen.stroke_thin),
+                            colorResource(R.color.questify_info_border)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(dimensionResource(R.dimen.spacing_sm)),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = stringResource(R.string.cd_info_icon),
+                                tint = colorResource(R.color.questify_info_text),
+                                modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.mhs_challenge_retry_locked_hint,
+                                    predikat.ifBlank { stringResource(R.string.common_empty_dash) }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorResource(R.color.questify_info_text)
+                            )
+                        }
+                    }
                 }
             }
 
-            if (sudahDikerjakan) {
-                OutlinedButton(
-                    onClick = onClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(dimensionResource(R.dimen.button_height)),
-                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
-                    border = BorderStroke(
-                        dimensionResource(R.dimen.stroke_thin),
-                        colorResource(R.color.questify_primary)
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Replay,
-                        contentDescription = null,
-                        tint = colorResource(R.color.questify_text_primary),
-                        modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
-                    )
-                    Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
-                    Text(
-                        text = stringResource(R.string.mhs_challenge_btn_retry),
-                        color = colorResource(R.color.questify_text_primary),
-                        fontWeight = FontWeight.SemiBold
-                    )
+            when {
+                !sudahDikerjakan -> {
+                    Button(
+                        onClick = onClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(dimensionResource(R.dimen.button_height)),
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorResource(R.color.questify_primary),
+                            contentColor = colorResource(R.color.questify_text_primary)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                        )
+                        Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                        Text(
+                            text = stringResource(R.string.mhs_challenge_btn_start),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
-            } else {
-                Button(
-                    onClick = onClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(dimensionResource(R.dimen.button_height)),
-                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colorResource(R.color.questify_primary),
-                        contentColor = colorResource(R.color.questify_text_primary)
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
-                    )
-                    Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
-                    Text(
-                        text = stringResource(R.string.mhs_challenge_btn_start),
-                        fontWeight = FontWeight.SemiBold
-                    )
+
+                bisaMengulang -> {
+                    OutlinedButton(
+                        onClick = onClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(dimensionResource(R.dimen.button_height)),
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        border = BorderStroke(
+                            dimensionResource(R.dimen.stroke_thin),
+                            colorResource(R.color.questify_primary)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Replay,
+                            contentDescription = null,
+                            tint = colorResource(R.color.questify_text_primary),
+                            modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                        )
+                        Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                        Text(
+                            text = stringResource(R.string.mhs_challenge_btn_retry),
+                            color = colorResource(R.color.questify_text_primary),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                else -> {
+                    OutlinedButton(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(dimensionResource(R.dimen.button_height)),
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            disabledContainerColor = Color.Transparent,
+                            disabledContentColor = colorResource(R.color.questify_success_text)
+                        ),
+                        border = BorderStroke(
+                            dimensionResource(R.dimen.stroke_thin),
+                            colorResource(R.color.questify_success_border)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                        )
+                        Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                        Text(
+                            text = stringResource(R.string.mhs_challenge_btn_completed),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
@@ -1410,6 +1485,7 @@ private fun HasilSubmitInlineView(
         ?: LABEL_PREDIKAT_MAP[predikat]
         ?: stringResource(R.string.common_empty_dash)
     val accentColor = predikatText(predikat)
+    val bisaMengulang = hasil.bolehDikerjakanUlang
 
     Column(
         modifier = Modifier
@@ -1548,6 +1624,51 @@ private fun HasilSubmitInlineView(
             }
         }
 
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+            color = colorResource(
+                if (bisaMengulang) R.color.questify_warning_bg else R.color.questify_info_bg
+            ),
+            border = BorderStroke(
+                dimensionResource(R.dimen.stroke_thin),
+                colorResource(
+                    if (bisaMengulang) R.color.questify_warning_border else R.color.questify_info_border
+                )
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(dimensionResource(R.dimen.spacing_sm)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = stringResource(R.string.cd_info_icon),
+                    tint = colorResource(
+                        if (bisaMengulang) R.color.questify_warning_text else R.color.questify_info_text
+                    ),
+                    modifier = Modifier.size(dimensionResource(R.dimen.icon_xs))
+                )
+                Text(
+                    text = if (bisaMengulang) {
+                        stringResource(R.string.mhs_challenge_retry_hint)
+                    } else {
+                        stringResource(
+                            R.string.mhs_challenge_retry_locked_hint,
+                            predikat.ifBlank { stringResource(R.string.common_empty_dash) }
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(
+                        if (bisaMengulang) R.color.questify_warning_text else R.color.questify_info_text
+                    )
+                )
+            }
+        }
+
         Button(
             onClick = onLihatHasil,
             modifier = Modifier
@@ -1571,29 +1692,31 @@ private fun HasilSubmitInlineView(
             )
         }
 
-        OutlinedButton(
-            onClick = onKerjakanUlang,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(dimensionResource(R.dimen.button_height)),
-            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
-            border = BorderStroke(
-                dimensionResource(R.dimen.stroke_thin),
-                colorResource(R.color.questify_primary)
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Replay,
-                contentDescription = null,
-                tint = colorResource(R.color.questify_text_primary),
-                modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
-            )
-            Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
-            Text(
-                text = stringResource(R.string.mhs_quiz_result_btn_retry),
-                color = colorResource(R.color.questify_text_primary),
-                fontWeight = FontWeight.SemiBold
-            )
+        if (bisaMengulang) {
+            OutlinedButton(
+                onClick = onKerjakanUlang,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(dimensionResource(R.dimen.button_height)),
+                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                border = BorderStroke(
+                    dimensionResource(R.dimen.stroke_thin),
+                    colorResource(R.color.questify_primary)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Replay,
+                    contentDescription = null,
+                    tint = colorResource(R.color.questify_text_primary),
+                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                )
+                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                Text(
+                    text = stringResource(R.string.mhs_quiz_result_btn_retry),
+                    color = colorResource(R.color.questify_text_primary),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         TextButton(

@@ -32,41 +32,33 @@ class JaringanRepositoryAnalitik(
         kelas: String?,
         predikat: String?,
         search: String?
-    ): DataProgressKelas {
-        return try {
-            val cleanKelas = kelas?.trim()?.uppercase()?.takeIf { KELAS_REGEX.matches(it) }
-            val cleanPredikat = predikat?.trim()?.uppercase()?.takeIf { it in VALID_PREDIKAT }
-            val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
+    ): DataProgressKelas = safeApiCall(json) {
+        val cleanKelas = kelas?.trim()?.uppercase()?.takeIf { KELAS_REGEX.matches(it) }
+        val cleanPredikat = predikat?.trim()?.uppercase()?.takeIf { it in VALID_PREDIKAT }
+        val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
 
-            val response = serviceApi.getClassProgress(
-                idChallenge = idChallenge,
-                idModul = idModul,
-                kelas = cleanKelas,
-                predikat = cleanPredikat,
-                search = cleanSearch
-            )
-            response.data ?: DataProgressKelas()
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+        val response = serviceApi.getClassProgress(
+            idChallenge = idChallenge,
+            idModul = idModul,
+            kelas = cleanKelas,
+            predikat = cleanPredikat,
+            search = cleanSearch
+        )
+        response.data ?: DataProgressKelas()
     }
 
     override suspend fun getMyProgress(
         idChallenge: Int?,
         idModul: Int?,
         search: String?
-    ): DataProgressMahasiswa {
-        return try {
-            val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
-            val response = serviceApi.getMyProgress(
-                idChallenge = idChallenge,
-                idModul = idModul,
-                search = cleanSearch
-            )
-            response.data ?: throw Exception("Gagal memuat riwayat nilai mahasiswa.")
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    ): DataProgressMahasiswa = safeApiCall(json) {
+        val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
+        val response = serviceApi.getMyProgress(
+            idChallenge = idChallenge,
+            idModul = idModul,
+            search = cleanSearch
+        )
+        response.data ?: throw Exception("Gagal memuat riwayat nilai mahasiswa.")
     }
 
     companion object {

@@ -22,55 +22,37 @@ class JaringanRepositoryUser(
     private val json: Json
 ) : RepositoryUser {
 
-    override suspend fun getAllUsers(search: String?, role: String?): List<DataUser> {
-        return try {
+    override suspend fun getAllUsers(search: String?, role: String?): List<DataUser> =
+        safeApiCall(json) {
             val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
-            val cleanRole = role?.uppercase()?.takeIf { it in listOf("ADMIN", "DOSEN", "MAHASISWA") }
+            val cleanRole = role?.uppercase()?.takeIf { it in VALID_ROLES }
             serviceApi.getAllUsers(search = cleanSearch, role = cleanRole).data
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
         }
+
+    override suspend fun getUserById(id: Int): DataUser = safeApiCall(json) {
+        val response = serviceApi.getUserById(id)
+        response.data ?: throw Exception("Data pengguna tidak ditemukan.")
     }
 
-    override suspend fun getUserById(id: Int): DataUser {
-        return try {
-            val response = serviceApi.getUserById(id)
-            response.data ?: throw Exception("Data pengguna tidak ditemukan.")
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun createUser(request: UserRequest): DataUser = safeApiCall(json) {
+        val response = serviceApi.createUser(request)
+        response.data ?: throw Exception(response.message.ifBlank { "Gagal menambahkan pengguna." })
     }
 
-    override suspend fun createUser(request: UserRequest): DataUser {
-        return try {
-            val response = serviceApi.createUser(request)
-            response.data ?: throw Exception(response.message.ifBlank { "Gagal menambahkan pengguna." })
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun updateUser(id: Int, request: UserRequest): String = safeApiCall(json) {
+        serviceApi.updateUser(id, request).message
     }
 
-    override suspend fun updateUser(id: Int, request: UserRequest): String {
-        return try {
-            serviceApi.updateUser(id, request).message
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun deleteUser(id: Int): String = safeApiCall(json) {
+        serviceApi.deleteUser(id).message
     }
 
-    override suspend fun deleteUser(id: Int): String {
-        return try {
-            serviceApi.deleteUser(id).message
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
-    }
-
-    override suspend fun importUsersCsv(file: MultipartBody.Part): ApiResponse<HasilImportUserCsv> {
-        return try {
+    override suspend fun importUsersCsv(file: MultipartBody.Part): ApiResponse<HasilImportUserCsv> =
+        safeApiCall(json) {
             serviceApi.importUsersCsv(file)
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
         }
+
+    companion object {
+        private val VALID_ROLES = setOf("ADMIN", "DOSEN", "MAHASISWA")
     }
 }

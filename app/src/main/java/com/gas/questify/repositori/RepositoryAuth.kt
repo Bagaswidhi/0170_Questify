@@ -5,7 +5,10 @@ import com.gas.questify.modeldata.LoginData
 import com.gas.questify.modeldata.LoginRequest
 import com.gas.questify.modeldata.RefreshTokenRequest
 import com.gas.questify.modeldata.UserAuthData
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 interface RepositoryAuth {
@@ -23,15 +26,11 @@ class JaringanRepositoryAuth(
 
     override val sessionFlow: Flow<UserSession> = tokenManager.sessionFlow
 
-    override suspend fun login(email: String, password: String): LoginData {
-        return try {
-            val response = serviceApi.login(LoginRequest(email.trim(), password))
-            val data = response.data ?: throw Exception(response.message.ifBlank { "Login gagal." })
-            tokenManager.saveSession(data)
-            data
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun login(email: String, password: String): LoginData = safeApiCall(json) {
+        val response = serviceApi.login(LoginRequest(email.trim(), password))
+        val data = response.data ?: throw Exception(response.message.ifBlank { "Login gagal." })
+        tokenManager.saveSession(data)
+        data
     }
 
     override suspend fun logout() {
@@ -40,19 +39,19 @@ class JaringanRepositoryAuth(
             if (!refreshToken.isNullOrBlank()) {
                 serviceApi.logout(RefreshTokenRequest(refreshToken))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Tetap hapus sesi lokal meskipun server sedang tidak terjangkau
         } finally {
-            tokenManager.clearSession()
+            withContext(NonCancellable) {
+                tokenManager.clearSession()
+            }
         }
     }
 
-    override suspend fun getMe(): UserAuthData {
-        return try {
-            val response = serviceApi.getMe()
-            response.data ?: throw Exception(response.message.ifBlank { "Gagal memuat profil." })
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun getMe(): UserAuthData = safeApiCall(json) {
+        val response = serviceApi.getMe()
+        response.data ?: throw Exception(response.message.ifBlank { "Gagal memuat profil." })
     }
 }

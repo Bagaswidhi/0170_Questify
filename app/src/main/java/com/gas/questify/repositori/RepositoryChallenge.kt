@@ -41,81 +41,56 @@ class JaringanRepositoryChallenge(
         idModul: Int?,
         search: String?,
         nidn: String?
-    ): List<DataChallenge> {
-        return try {
-            val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
-            val cleanNidn = nidn?.trim()?.takeIf { it.isNotEmpty() }
-            serviceApi.getAllChallenges(
-                idModul = idModul,
-                search = cleanSearch,
-                nidn = cleanNidn
-            ).data
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    ): List<DataChallenge> = safeApiCall(json) {
+        val cleanSearch = search?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanNidn = nidn?.trim()?.takeIf { it.isNotEmpty() }
+        serviceApi.getAllChallenges(
+            idModul = idModul,
+            search = cleanSearch,
+            nidn = cleanNidn
+        ).data
     }
 
-    override suspend fun getChallengeById(id: Int): DataChallenge {
-        return try {
-            val response = serviceApi.getChallengeById(id)
-            response.data ?: throw Exception("Challenge tidak ditemukan.")
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun getChallengeById(id: Int): DataChallenge = safeApiCall(json) {
+        val response = serviceApi.getChallengeById(id)
+        response.data ?: throw Exception("Challenge tidak ditemukan.")
     }
 
-    override suspend fun createChallenge(request: ChallengeRequest): DataChallenge {
-        return try {
+    override suspend fun createChallenge(request: ChallengeRequest): DataChallenge =
+        safeApiCall(json) {
             val response = serviceApi.createChallenge(request)
             response.data ?: throw Exception(response.message.ifBlank { "Gagal membuat challenge." })
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
         }
-    }
 
-    override suspend fun updateChallenge(id: Int, request: ChallengeRequest): DataChallenge {
-        return try {
+    override suspend fun updateChallenge(id: Int, request: ChallengeRequest): DataChallenge =
+        safeApiCall(json) {
             val response = serviceApi.updateChallenge(id, request)
             response.data ?: throw Exception(response.message.ifBlank { "Gagal memperbarui challenge." })
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
         }
-    }
 
-    override suspend fun deleteChallenge(id: Int): String {
-        return try {
-            serviceApi.deleteChallenge(id).message
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    override suspend fun deleteChallenge(id: Int): String = safeApiCall(json) {
+        serviceApi.deleteChallenge(id).message
     }
 
     override suspend fun submitChallenge(
         id: Int,
         request: SubmitChallengeRequest
-    ): HasilSubmitChallenge {
-        return try {
-            val response = serviceApi.submitChallenge(id, request)
-            response.data ?: throw Exception(response.message.ifBlank { "Gagal mengirim jawaban challenge." })
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    ): HasilSubmitChallenge = safeApiCall(json) {
+        val response = serviceApi.submitChallenge(id, request)
+        response.data ?: throw Exception(response.message.ifBlank { "Gagal mengirim jawaban challenge." })
     }
+
     override suspend fun importChallengeCsv(
         idModul: Int,
         judulChallenge: String,
         file: MultipartBody.Part
-    ): ApiResponse<HasilImportChallengeCsv> {
-        return try {
-            val idModulBody = idModul.toString().toRequestBody("text/plain".toMediaType())
-            val judulBody = judulChallenge.trim().toRequestBody("text/plain".toMediaType())
-            serviceApi.importChallengeCsv(
-                idModul = idModulBody,
-                judulChallenge = judulBody,
-                file = file
-            )
-        } catch (e: Exception) {
-            throw Exception(parseApiError(e, json))
-        }
+    ): ApiResponse<HasilImportChallengeCsv> = safeApiCall(json) {
+        val idModulBody = idModul.toString().toRequestBody("text/plain".toMediaType())
+        val judulBody = judulChallenge.trim().toRequestBody("text/plain".toMediaType())
+        serviceApi.importChallengeCsv(
+            idModul = idModulBody,
+            judulChallenge = judulBody,
+            file = file
+        )
     }
 }

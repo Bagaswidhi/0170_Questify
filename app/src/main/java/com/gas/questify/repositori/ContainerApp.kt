@@ -6,6 +6,7 @@ import com.gas.questify.BuildConfig
 import com.gas.questify.apiservice.ServiceApiQuestify
 import com.gas.questify.modeldata.ErrorResponse
 import com.gas.questify.modeldata.RefreshTokenRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
@@ -82,7 +83,7 @@ class DefaultContainerApp(private val context: Context) : ContainerApp {
             return@Interceptor chain.proceed(original)
         }
 
-        val token = runBlocking { tokenManager.getAccessToken() }
+        val token = tokenManager.readAccessToken()
         val requestBuilder = original.newBuilder()
         if (!token.isNullOrBlank()) {
             requestBuilder.header("Authorization", "Bearer $token")
@@ -156,7 +157,7 @@ class TokenAuthenticator(
         }
 
         synchronized(this) {
-            val currentToken = runBlocking { tokenManager.getAccessToken() }
+            val currentToken = tokenManager.readAccessToken()
             val failedHeader = response.request.header("Authorization")
 
             // Jika request lain sudah memperbarui token lebih dulu, langsung gunakan token baru
@@ -166,7 +167,7 @@ class TokenAuthenticator(
                     .build()
             }
 
-            val refreshToken = runBlocking { tokenManager.getRefreshToken() }
+            val refreshToken = tokenManager.readRefreshToken()
             if (refreshToken.isNullOrBlank()) {
                 runBlocking { tokenManager.clearSession() }
                 return null
@@ -177,26 +178,39 @@ class TokenAuthenticator(
                     .refreshToken(RefreshTokenRequest(refreshToken))
                     .execute()
 
+                val statusCode = refreshResponse.code()
                 val refreshData = refreshResponse.body()?.data
                 val newAccessToken = refreshData?.accessToken
                 val newRefreshToken = refreshData?.refreshToken
 
-                if (
+                when {
                     refreshResponse.isSuccessful &&
-                    !newAccessToken.isNullOrBlank() &&
-                    !newRefreshToken.isNullOrBlank()
-                ) {
-                    // Simpan pasangan accessToken & refreshToken baru hasil rotasi DB
-                    runBlocking {
-                        tokenManager.updateTokens(newAccessToken, newRefreshToken)
+                            !newAccessToken.isNullOrBlank() &&
+                            !newRefreshToken.isNullOrBlank() -> {
+                        // Simpan pasangan accessToken & refreshToken baru hasil rotasi DB
+                        runBlocking {
+                            tokenManager.updateTokens(newAccessToken, newRefreshToken)
+                        }
+                        response.request.newBuilder()
+                            .header("Authorization", "Bearer $newAccessToken")
+                            .build()
                     }
-                    response.request.newBuilder()
-                        .header("Authorization", "Bearer $newAccessToken")
-                        .build()
-                } else {
-                    // Refresh Token ditolak/kedaluwarsa atau respons rotasi tidak lengkap -> force logout
-                    runBlocking { tokenManager.clearSession() }
-                    null
+                    statusCode == 400 || statusCode == 401 || statusCode == 403 -> {
+                        // Refresh Token ditolak, kedaluwarsa, atau tidak valid -> force logout
+                        refreshResponse.errorBody()?.close()
+                        runBlocking { tokenManager.clearSession() }
+                        null
+                    }
+                    statusCode in 500..599 || statusCode == 408 || statusCode == 429 -> {
+                        // Error server sementara / rate limit -> pertahankan sesi agar data luring tetap bisa diakses
+                        refreshResponse.errorBody()?.close()
+                        null
+                    }
+                    else -> {
+                        // Respons non-otentikasi lain (mis. 2xx tidak lengkap) -> jangan paksa logout
+                        refreshResponse.errorBody()?.close()
+                        null
+                    }
                 }
             } catch (_: Exception) {
                 // Jangan hapus sesi saat gangguan jaringan sementara agar PDF luring tetap bisa dibaca
@@ -222,7 +236,11 @@ class TokenAuthenticator(
 fun parseApiError(throwable: Throwable, json: Json): String {
     return when (throwable) {
         is HttpException -> {
-            val rawBody = throwable.response()?.errorBody()?.string()
+            val rawBody = try {
+                throwable.response()?.errorBody()?.use { it.string() }
+            } catch (_: Exception) {
+                null
+            }
             val parsedMessage = try {
                 if (!rawBody.isNullOrBlank()) {
                     json.decodeFromString(ErrorResponse.serializer(), rawBody).message
@@ -237,7 +255,25 @@ fun parseApiError(throwable: Throwable, json: Json): String {
         is SocketTimeoutException -> "Waktu koneksi ke server habis. Silakan coba kembali."
         is UnknownHostException, is ConnectException ->
             "Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda."
-        else -> throwable.message ?: "Terjadi kesalahan yang tidak diketahui."
+        else -> throwable.message?.takeIf { it.isNotBlank() }
+            ?: "Terjadi kesalahan yang tidak diketahui."
+    }
+}
+
+/**
+ * Helper terpusat untuk menjalankan panggilan API sambil meneruskan CancellationException
+ * (cooperative cancellation) dan menerjemahkan error jaringan/HTTP menjadi pesan ramah pengguna.
+ */
+suspend fun <T> safeApiCall(
+    json: Json,
+    block: suspend () -> T
+): T {
+    return try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        throw Exception(parseApiError(e, json), e)
     }
 }
 

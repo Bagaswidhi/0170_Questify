@@ -11,6 +11,9 @@ import com.gas.questify.modeldata.LoginData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "questify_session")
 
@@ -42,10 +45,35 @@ class TokenManager(private val context: Context) {
         private val LEGACY_PROFILE_ID = intPreferencesKey("profile_id")
     }
 
+    @Volatile
+    private var cachedAccessToken: String? = null
+
+    @Volatile
+    private var cachedRefreshToken: String? = null
+
+    @Volatile
+    private var isCacheInitialized: Boolean = false
+
+    private val cacheMutex = Mutex()
+
     val sessionFlow: Flow<UserSession> = context.dataStore.data.map { prefs ->
+        val accessToken = prefs[ACCESS_TOKEN].orEmpty()
+        val refreshToken = prefs[REFRESH_TOKEN].orEmpty()
+
+        // Hidrasi cache satu kali saat emisi pertama (cold start) tanpa menimpa mutasi terbaru
+        if (!isCacheInitialized) {
+            cacheMutex.withLock {
+                if (!isCacheInitialized) {
+                    cachedAccessToken = accessToken.takeIf { it.isNotBlank() }
+                    cachedRefreshToken = refreshToken.takeIf { it.isNotBlank() }
+                    isCacheInitialized = true
+                }
+            }
+        }
+
         UserSession(
-            accessToken = prefs[ACCESS_TOKEN].orEmpty(),
-            refreshToken = prefs[REFRESH_TOKEN].orEmpty(),
+            accessToken = accessToken,
+            refreshToken = refreshToken,
             idAkun = prefs[ID_AKUN] ?: 0,
             nomorInduk = prefs[NOMOR_INDUK].orEmpty(),
             email = prefs[EMAIL].orEmpty(),
@@ -55,36 +83,78 @@ class TokenManager(private val context: Context) {
         )
     }
 
-    suspend fun getAccessToken(): String? =
-        context.dataStore.data.first()[ACCESS_TOKEN]
+    suspend fun getAccessToken(): String? {
+        if (isCacheInitialized) return cachedAccessToken
+        return cacheMutex.withLock {
+            if (!isCacheInitialized) hydrateCacheLocked()
+            cachedAccessToken
+        }
+    }
 
-    suspend fun getRefreshToken(): String? =
-        context.dataStore.data.first()[REFRESH_TOKEN]
+    suspend fun getRefreshToken(): String? {
+        if (isCacheInitialized) return cachedRefreshToken
+        return cacheMutex.withLock {
+            if (!isCacheInitialized) hydrateCacheLocked()
+            cachedRefreshToken
+        }
+    }
+
+    /**
+     * Pembacaan cepat untuk OkHttp Interceptor / Authenticator tanpa runBlocking
+     * setelah cache memori terhidrasi.
+     */
+    fun readAccessToken(): String? =
+        if (isCacheInitialized) cachedAccessToken else runBlocking { getAccessToken() }
+
+    fun readRefreshToken(): String? =
+        if (isCacheInitialized) cachedRefreshToken else runBlocking { getRefreshToken() }
 
     suspend fun saveSession(data: LoginData) {
-        context.dataStore.edit { prefs ->
-            prefs[ACCESS_TOKEN] = data.accessToken
-            prefs[REFRESH_TOKEN] = data.refreshToken
-            prefs[ID_AKUN] = data.user.idAkun
-            prefs[NOMOR_INDUK] = data.user.profile?.nomorInduk.orEmpty()
-            prefs[EMAIL] = data.user.email
-            prefs[ROLE] = data.user.role.uppercase()
-            prefs[NAMA_LENGKAP] = data.user.profile?.namaLengkap.orEmpty()
-            prefs[KELAS] = data.user.profile?.kelas.orEmpty()
-            prefs.remove(LEGACY_PROFILE_ID)
+        cacheMutex.withLock {
+            context.dataStore.edit { prefs ->
+                prefs[ACCESS_TOKEN] = data.accessToken
+                prefs[REFRESH_TOKEN] = data.refreshToken
+                prefs[ID_AKUN] = data.user.idAkun
+                prefs[NOMOR_INDUK] = data.user.profile?.nomorInduk.orEmpty()
+                prefs[EMAIL] = data.user.email
+                prefs[ROLE] = data.user.role.uppercase()
+                prefs[NAMA_LENGKAP] = data.user.profile?.namaLengkap.orEmpty()
+                prefs[KELAS] = data.user.profile?.kelas.orEmpty()
+                prefs.remove(LEGACY_PROFILE_ID)
+            }
+            cachedAccessToken = data.accessToken.takeIf { it.isNotBlank() }
+            cachedRefreshToken = data.refreshToken.takeIf { it.isNotBlank() }
+            isCacheInitialized = true
         }
     }
 
     suspend fun updateTokens(newAccessToken: String, newRefreshToken: String) {
-        context.dataStore.edit { prefs ->
-            prefs[ACCESS_TOKEN] = newAccessToken
-            prefs[REFRESH_TOKEN] = newRefreshToken
+        cacheMutex.withLock {
+            context.dataStore.edit { prefs ->
+                prefs[ACCESS_TOKEN] = newAccessToken
+                prefs[REFRESH_TOKEN] = newRefreshToken
+            }
+            cachedAccessToken = newAccessToken.takeIf { it.isNotBlank() }
+            cachedRefreshToken = newRefreshToken.takeIf { it.isNotBlank() }
+            isCacheInitialized = true
         }
     }
 
     suspend fun clearSession() {
-        context.dataStore.edit { prefs ->
-            prefs.clear()
+        cacheMutex.withLock {
+            context.dataStore.edit { prefs ->
+                prefs.clear()
+            }
+            cachedAccessToken = null
+            cachedRefreshToken = null
+            isCacheInitialized = true
         }
+    }
+
+    private suspend fun hydrateCacheLocked() {
+        val prefs = context.dataStore.data.first()
+        cachedAccessToken = prefs[ACCESS_TOKEN]?.takeIf { it.isNotBlank() }
+        cachedRefreshToken = prefs[REFRESH_TOKEN]?.takeIf { it.isNotBlank() }
+        isCacheInitialized = true
     }
 }

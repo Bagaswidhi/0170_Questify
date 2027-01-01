@@ -44,11 +44,7 @@
     <string name="cd_error_icon">Ikon kesalahan</string>
 
     <!-- Sesi & Logout -->
-    <string name="session_loading">Memeriksa sesi pengguna...</string>
     <string name="action_logout">Keluar</string>
-    <string name="action_cancel">Batal</string>
-    <string name="dialog_logout_title">Konfirmasi Keluar</string>
-    <string name="dialog_logout_message">Anda akan keluar dari sesi aktif pada perangkat ini. Lanjutkan?</string>
 
     <!-- Umum -->
     <string name="common_back">Kembali</string>
@@ -172,13 +168,11 @@
     <string name="home_dosen_logout">Keluar</string>
     <string name="home_dosen_logout_title">Konfirmasi Keluar</string>
     <string name="home_dosen_logout_message">Apakah Anda yakin ingin keluar dari akun Dosen ini?</string>
-    <string name="home_dosen_greeting">Halo,</string>
     <string name="home_dosen_fallback_name">Panel Dosen</string>
     <string name="home_dosen_role_badge">DOSEN</string>
     <string name="home_dosen_status_active">Aktif</string>
     <string name="home_dosen_nidn_label">NIDN</string>
     <string name="home_dosen_menu_section">Menu Pengajaran</string>
-    <string name="home_dosen_menu_active_count">%1$d aktif</string>
     <string name="home_dosen_badge_disabled">Segera Hadir</string>
 
     <string name="home_dosen_menu_modul_title">Kelola Modul</string>
@@ -267,14 +261,12 @@
     <string name="home_mhs_logout">Keluar</string>
     <string name="home_mhs_logout_title">Konfirmasi Keluar</string>
     <string name="home_mhs_logout_message">Apakah Anda yakin ingin keluar dari akun Mahasiswa ini?</string>
-    <string name="home_mhs_greeting">Halo</string>
     <string name="home_mhs_fallback_name">Selamat Datang</string>
     <string name="home_mhs_role_badge">MAHASISWA</string>
     <string name="home_mhs_status_active">Aktif</string>
     <string name="home_mhs_nim_label">NIM</string>
     <string name="home_mhs_kelas_label">Kelas</string>
     <string name="home_mhs_menu_section">Menu Pembelajaran</string>
-    <string name="home_mhs_menu_active_count">%1$d aktif</string>
     <string name="home_mhs_badge_disabled">Segera Hadir</string>
 
     <string name="home_mhs_menu_modul_title">Modul Pembelajaran</string>
@@ -295,15 +287,6 @@
     <string name="home_mhs_workflow_step_1">Pelajari materi PDF melalui menu Modul Pembelajaran.</string>
     <string name="home_mhs_workflow_step_2">Kerjakan soal pilihan ganda di menu Challenge tiap modul.</string>
     <string name="home_mhs_workflow_step_3">Pantau skor akhir, percobaan, dan predikat di Hasil &amp; Progres.</string>
-
-    <!-- Peran & Dasbor Sementara (Akan diganti di Fase 4 & 5) -->
-    <string name="role_admin">ADMIN / TU</string>
-    <string name="role_dosen">DOSEN</string>
-    <string name="role_mahasiswa">MAHASISWA</string>
-    <string name="welcome_greeting">Selamat datang,</string>
-    <string name="placeholder_home_admin_desc">Modul manajemen pengguna terpusat (CRUDS Admin) siap dibangun pada Fase 4.</string>
-    <string name="placeholder_home_dosen_desc">Modul pengelolaan materi PDF, challenge, dan analitik kelas siap dibangun pada Fase 4–5.</string>
-    <string name="placeholder_home_mahasiswa_desc">Modul unduh PDF luring, pengerjaan challenge, dan riwayat nilai siap dibangun pada Fase 5.</string>
 
     <!-- Import CSV Challenge -->
     <string name="challenge_import_choice_title">Tambah Challenge</string>
@@ -357,7 +340,6 @@
     <string name="home_admin_status_active">Aktif</string>
     <string name="home_admin_nip_label">NIP TU</string>
     <string name="home_admin_menu_section">Menu Administrasi</string>
-    <string name="home_admin_menu_count">%1$d aktif</string>
     <string name="home_admin_menu_user_title">Kelola Pengguna</string>
     <string name="home_admin_menu_user_desc">Tambah, lihat detail, perbarui, dan hapus akun Admin, Dosen, serta Mahasiswa.</string>
     <string name="home_admin_menu_user_tag">CRUDS</string>
@@ -403,8 +385,6 @@
     <string name="admin_user_form_section_profile">Data Profil</string>
     <string name="admin_user_placeholder_email">contoh@questify.ac.id</string>
     <string name="admin_user_password_helper">Minimal 6 karakter.</string>
-    <string name="admin_user_action_show">Lihat</string>
-    <string name="admin_user_action_hide">Tutup</string>
     <string name="admin_user_label_nip">NIP TU / Admin</string>
     <string name="admin_user_nip_helper">Hanya angka, maks. 18 digit.</string>
     <string name="admin_user_label_nama_tu">Nama TU / Admin</string>

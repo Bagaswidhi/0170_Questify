@@ -1,3 +1,86 @@
+# Questify — Learning Management System (LMS) & Gamified Challenge
+
+**Questify** adalah sistem manajemen pembelajaran (*Learning Management System*) yang mendukung pengelolaan pengguna berbasis peran (*Role-Based Access Control*), distribusi modul materi PDF, pelaksanaan *challenge* (kuis/tugas) dengan sistem penilaian berbasis percobaan (*attempt-based grading*) dan predikat nilai, serta analitik progres kelas dan mahasiswa.
+
+Proyek ini terbagi menjadi dua repositori:
+* **Back-End (REST API)**: Node.js, Express, PostgreSQL
+* **Front-End (Android)**: Kotlin, Jetpack Compose, Material 3, Retrofit, OkHttp, Kotlinx Serialization, dan DataStore Preferences.
+
+## Peran Pengguna (Role)
+* **Admin (TU)**: Mengelola data akun pengguna (CRUD, pencarian, dan impor data CSV) serta memantau analitik statistik pengguna dan sistem.
+* **Dosen**: Mengelola modul materi PDF, membuat dan mengelola *challenge* beserta soal (termasuk impor soal CSV), serta memantau analitik progres dan distribusi nilai kelas.
+* **Mahasiswa**: Mengakses dan mengunduh/mempratinjau modul PDF, mengerjakan *challenge* (dengan pembatasan pengulangan berdasarkan kelayakan predikat nilai), melihat hasil *challenge*, serta memantau progres belajar pribadi.
+
+---
+
+## 3. Bagian Tambahan untuk README Front-End (Android)
+
+```markdown
+## Teknologi & Arsitektur
+* **Bahasa & UI**: Kotlin, Jetpack Compose, Material 3 (Custom `QuestifyTheme` dengan palet warna, tipografi, dan *shapes* terpusat)
+* **Arsitektur**: MVVM (*Model-View-ViewModel*) dengan *Dependency Injection* manual melalui `ContainerApp` dan `PenyediaViewModel`
+* **Jaringan & Serialisasi**: Retrofit, OkHttp (dilengkapi `TokenAuthenticator` untuk *refresh token* otomatis & `safeApiCall`), Kotlinx Serialization (`FlexibleDoubleSerializer`, `FlexibleLongSerializer`)
+* **Penyimpanan Lokal**: Jetpack DataStore Preferences (`TokenManager` dengan *in-memory token caching*)
+* **Navigasi**: Jetpack Navigation Compose berbasis peran (`PetaNavigasi.kt`)
+* **Pengelolaan Berkas**: `FileProvider` untuk unduhan dan pratinjau PDF modul (`DialogPratinjauPdf`) serta pemilih berkas untuk impor CSV
+
+## Struktur Proyek Android
+
+```text
+app/src/main/
+├── java/com/gas/questify/
+│   ├── apiservice/
+│   │   └── ServiceApiQuestify.kt         # Definisi endpoint REST API (Retrofit)
+│   ├── modeldata/                        # Model data Serializable, request/response, & UIState
+│   │   ├── DataAnalitik.kt
+│   │   ├── DataAuth.kt
+│   │   ├── DataChallenge.kt
+│   │   ├── DataModul.kt
+│   │   ├── DataResponse.kt
+│   │   └── DataUser.kt
+│   ├── repositori/
+│   │   ├── ContainerApp.kt               # DI Container, OkHttpClient, TokenAuthenticator, safeApiCall
+│   │   ├── RepositoryAnalitik.kt
+│   │   ├── RepositoryAuth.kt
+│   │   ├── RepositoryChallenge.kt
+│   │   ├── RepositoryModul.kt
+│   │   ├── RepositoryUser.kt
+│   │   └── TokenManager.kt               # Manajemen sesi DataStore & cache token
+│   ├── ui/theme/
+│   │   ├── Color.kt
+│   │   ├── Theme.kt
+│   │   └── Type.kt
+│   ├── uicontroller/
+│   │   ├── PetaNavigasi.kt               # Navigation graph & routing berbasis peran
+│   │   └── route/
+│   │       ├── DestinasiNavigasi.kt
+│   │       ├── DestinasiLogin.kt
+│   │       ├── DestinasiDetailModul.kt
+│   │       ├── admin/                    # Rute Admin (Home, Kelola/Entry/Edit/Detail User, Analitik)
+│   │       ├── dosen/                    # Rute Dosen (Home, Kelola/Entry/Edit Modul, Challenge, Analitik)
+│   │       └── mahasiswa/                # Rute Mahasiswa (Home, Modul, Challenge, Hasil Challenge)
+│   ├── view/
+│   │   ├── HalamanLogin.kt
+│   │   ├── HalamanDetailModul.kt         # Detail modul & DialogPratinjauPdf
+│   │   ├── QuestifyTopAppBar.kt
+│   │   ├── admin/                        # Halaman Admin
+│   │   ├── dosen/                        # Halaman Dosen
+│   │   └── mahasiswa/                    # Halaman Mahasiswa
+│   ├── viewmodel/
+│   │   ├── PenyediaViewModel.kt          # Factory ViewModel
+│   │   ├── SessionViewModel.kt
+│   │   ├── LoginViewModel.kt
+│   │   ├── DetailModulViewModel.kt
+│   │   ├── admin/                        # ViewModel Admin
+│   │   ├── dosen/                        # ViewModel Dosen
+│   │   └── mahasiswa/                    # ViewModel Mahasiswa
+│   └── MainActivity.kt
+├── res/
+│   ├── values/                           # strings.xml, colors.xml, dimens.xml, themes.xml
+│   └── xml/                              # backup_rules.xml, data_extraction_rules.xml, file_paths.xml
+└── AndroidManifest.xml
+```
+
 ## Progress Mingguan (Weekly Progress)
 
 Berikut adalah linimasa pengembangan repositori **Front-End (Android) Questify** yang direkonstruksi secara riil berdasarkan riwayat git commit:

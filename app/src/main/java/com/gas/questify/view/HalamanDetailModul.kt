@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,28 +24,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,16 +53,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,23 +74,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gas.questify.R
 import com.gas.questify.viewmodel.DetailModulViewModel
 import com.gas.questify.viewmodel.PenyediaViewModel
 import com.gas.questify.viewmodel.StatusDetailModul
@@ -104,6 +109,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
+
+private const val MAX_PREVIEW_RENDER_WIDTH_PX = 1440
+private const val MAX_PREVIEW_RENDER_HEIGHT_PX = 2560
+private const val MAX_PREVIEW_ZOOM = 3f
+private const val DOUBLE_TAP_PREVIEW_ZOOM = 2f
 
 private fun bukaFilePdf(context: Context, file: File): String? {
     return try {
@@ -119,15 +129,14 @@ private fun bukaFilePdf(context: Context, file: File): String? {
         context.startActivity(intent)
         null
     } catch (_: ActivityNotFoundException) {
-        "Tidak ditemukan aplikasi pembaca PDF di perangkat ini."
+        context.getString(R.string.detail_modul_error_no_pdf_app)
     } catch (_: IllegalArgumentException) {
-        "Konfigurasi FileProvider belum sesuai untuk folder modul/."
+        context.getString(R.string.detail_modul_error_fileprovider)
     } catch (_: Exception) {
-        "Gagal membuka berkas PDF."
+        context.getString(R.string.detail_modul_error_open_pdf)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HalamanDetailModul(
     userRole: String,
@@ -138,23 +147,28 @@ fun HalamanDetailModul(
     onNavigateToChallenge: ((Int) -> Unit)? = null,
     viewModel: DetailModulViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
+    var sudahPernahResume by remember { mutableStateOf(false) }
 
     val modulAktif = (uiState.status as? StatusDetailModul.Success)?.modul
     val isPemilik = userRole.equals("DOSEN", ignoreCase = true) &&
             nidnDosenAktif.isNotBlank() &&
             modulAktif?.nidn == nidnDosenAktif
 
-    // Muat ulang detail bila baru kembali dari HalamanEditModul
+    // Muat ulang detail bila kembali dari HalamanEditModul tanpa double-fetch di awal
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (uiState.status is StatusDetailModul.Success) {
-                    viewModel.muatDetail(isRefresh = true)
+                if (sudahPernahResume) {
+                    if (uiState.status is StatusDetailModul.Success) {
+                        viewModel.muatDetail(isRefresh = true)
+                    }
+                } else {
+                    sudahPernahResume = true
                 }
             }
         }
@@ -163,10 +177,9 @@ fun HalamanDetailModul(
     }
 
     LaunchedEffect(uiState.pesanFeedback) {
-        uiState.pesanFeedback?.let { pesan ->
-            snackbarHostState.showSnackbar(pesan)
-            viewModel.bersihkanFeedback()
-        }
+        val pesan = uiState.pesanFeedback ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(pesan)
+        viewModel.bersihkanFeedback()
     }
 
     LaunchedEffect(uiState.isHapusBerhasil) {
@@ -176,343 +189,690 @@ fun HalamanDetailModul(
         }
     }
 
-    if (uiState.tampilkanDialogHapus && modulAktif != null) {
-        AlertDialog(
-            onDismissRequest = { if (!uiState.isDeleting) viewModel.batalHapus() },
-            title = { Text("Hapus Modul") },
-            text = {
-                Text(
-                    "Apakah Anda yakin ingin menghapus modul \"${modulAktif.judulModul}\"? " +
-                            "Berkas PDF terkait juga akan dihapus dari server."
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.eksekusiHapus(nidnDosenAktif) },
-                    enabled = !uiState.isDeleting,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
+    QuestifyGradientBackground(modifier = modifier) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding(),
+            containerColor = Color.Transparent,
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = colorResource(R.color.questify_dialog_surface),
+                        contentColor = colorResource(R.color.questify_text_primary),
+                        actionColor = colorResource(R.color.questify_info_text)
                     )
-                ) {
-                    if (uiState.isDeleting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onError
-                        )
-                    } else {
-                        Text("Hapus")
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = viewModel::batalHapus,
-                    enabled = !uiState.isDeleting
-                ) {
-                    Text("Batal")
                 }
             }
-        )
-    }
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                DetailModulTopBar(
+                    canRefresh = modulAktif != null,
+                    isRefreshing = uiState.isRefreshing,
+                    showOwnerActions = isPemilik && modulAktif != null,
+                    onNavigateBack = onNavigateBack,
+                    onRefresh = { viewModel.muatDetail(isRefresh = true) },
+                    onEdit = { modulAktif?.let { onNavigateToEdit(it.idModul) } },
+                    onDelete = { viewModel.konfirmasiHapus(nidnDosenAktif) }
+                )
 
-    val activePreviewFile = uiState.activePreviewFile
-    if (uiState.tampilkanDialogPreview && modulAktif != null && activePreviewFile != null) {
-        DialogPratinjauPdf(
-            judulModul = modulAktif.judulModul,
-            namaFile = modulAktif.namaFile,
-            file = activePreviewFile,
-            isTersimpanLuring = uiState.isTersimpanLuring,
-            isDownloading = uiState.isDownloading,
-            onUnduhModul = viewModel::unduhModul,
-            onDismiss = viewModel::tutupPreviewModul
-        )
-    }
+                if (uiState.isRefreshing) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(dimensionResource(R.dimen.bar_height_xs)),
+                        color = colorResource(R.color.questify_primary),
+                        trackColor = colorResource(R.color.questify_bar_track)
+                    )
+                }
 
-    Scaffold(
-        modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text("Detail Modul") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali"
+                when (val status = uiState.status) {
+                    is StatusDetailModul.Loading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(dimensionResource(R.dimen.spacing_md)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+                                color = colorResource(R.color.questify_glass_surface),
+                                border = BorderStroke(
+                                    dimensionResource(R.dimen.stroke_thin),
+                                    colorResource(R.color.questify_glass_border)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(dimensionResource(R.dimen.spacing_xl)),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        dimensionResource(R.dimen.spacing_sm)
+                                    )
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = colorResource(R.color.questify_primary)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.common_loading),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colorResource(R.color.questify_text_secondary)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    is StatusDetailModul.Error -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(dimensionResource(R.dimen.spacing_lg)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+                                color = colorResource(R.color.questify_error_bg),
+                                border = BorderStroke(
+                                    dimensionResource(R.dimen.stroke_thin),
+                                    colorResource(R.color.questify_error_border)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(dimensionResource(R.dimen.spacing_lg)),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        dimensionResource(R.dimen.spacing_sm)
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ErrorOutline,
+                                        contentDescription = stringResource(R.string.cd_error_icon),
+                                        modifier = Modifier.size(dimensionResource(R.dimen.icon_lg)),
+                                        tint = colorResource(R.color.questify_error_text)
+                                    )
+                                    Text(
+                                        text = status.pesan,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colorResource(R.color.questify_error_text),
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Button(
+                                        onClick = { viewModel.muatDetail() },
+                                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colorResource(R.color.questify_primary),
+                                            contentColor = colorResource(R.color.questify_text_primary)
+                                        )
+                                    ) {
+                                        Text(text = stringResource(R.string.common_retry))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    is StatusDetailModul.Success -> {
+                        val modul = status.modul
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(dimensionResource(R.dimen.spacing_md)),
+                            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_md))
+                        ) {
+                            // Kartu Header + Deskripsi
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+                                color = colorResource(R.color.questify_glass_surface),
+                                border = BorderStroke(
+                                    dimensionResource(R.dimen.stroke_thin),
+                                    colorResource(R.color.questify_glass_border)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(dimensionResource(R.dimen.spacing_md)),
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        dimensionResource(R.dimen.spacing_sm)
+                                    )
+                                ) {
+                                    Text(
+                                        text = modul.judulModul,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colorResource(R.color.questify_text_primary)
+                                    )
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(
+                                            dimensionResource(R.dimen.spacing_sm)
+                                        )
+                                    ) {
+                                        Surface(
+                                            color = colorResource(R.color.questify_info_bg),
+                                            shape = RoundedCornerShape(
+                                                dimensionResource(R.dimen.corner_sm)
+                                            ),
+                                            border = BorderStroke(
+                                                dimensionResource(R.dimen.stroke_thin),
+                                                colorResource(R.color.questify_info_border)
+                                            )
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.modul_badge_challenge_count,
+                                                    modul.jumlahChallenge
+                                                ),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = colorResource(R.color.questify_info_text),
+                                                modifier = Modifier.padding(
+                                                    horizontal = dimensionResource(R.dimen.badge_pad_h),
+                                                    vertical = dimensionResource(R.dimen.badge_pad_v)
+                                                )
+                                            )
+                                        }
+
+                                        if (uiState.isTersimpanLuring) {
+                                            Surface(
+                                                color = colorResource(R.color.questify_success_bg),
+                                                shape = RoundedCornerShape(
+                                                    dimensionResource(R.dimen.corner_sm)
+                                                ),
+                                                border = BorderStroke(
+                                                    dimensionResource(R.dimen.stroke_thin),
+                                                    colorResource(R.color.questify_success_border)
+                                                )
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(
+                                                        horizontal = dimensionResource(R.dimen.badge_pad_h),
+                                                        vertical = dimensionResource(R.dimen.badge_pad_v)
+                                                    ),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(
+                                                        dimensionResource(R.dimen.spacing_xs)
+                                                    )
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.CheckCircle,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(
+                                                            dimensionResource(R.dimen.icon_xs)
+                                                        ),
+                                                        tint = colorResource(R.color.questify_success_text)
+                                                    )
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.modul_badge_offline_long
+                                                        ),
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = colorResource(R.color.questify_success_text)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        text = stringResource(
+                                            R.string.detail_modul_lecturer_format,
+                                            modul.namaDosen ?: stringResource(R.string.common_empty_dash),
+                                            modul.nidn
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colorResource(R.color.questify_text_secondary)
+                                    )
+
+                                    HorizontalDivider(
+                                        color = colorResource(R.color.questify_glass_border)
+                                    )
+
+                                    Text(
+                                        text = stringResource(R.string.detail_modul_section_desc),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colorResource(R.color.questify_text_primary)
+                                    )
+                                    Text(
+                                        text = modul.deskripsi,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colorResource(R.color.questify_text_secondary)
+                                    )
+                                }
+                            }
+
+                            // Kartu Aksi PDF
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+                                color = colorResource(R.color.questify_glass_surface),
+                                border = BorderStroke(
+                                    dimensionResource(R.dimen.stroke_thin),
+                                    colorResource(R.color.questify_glass_border)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(dimensionResource(R.dimen.spacing_md)),
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        dimensionResource(R.dimen.spacing_sm)
+                                    )
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Description,
+                                            contentDescription = null,
+                                            tint = colorResource(R.color.questify_info_text)
+                                        )
+                                        Spacer(
+                                            modifier = Modifier.width(dimensionResource(R.dimen.spacing_sm))
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = modul.namaFile,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Medium,
+                                                color = colorResource(R.color.questify_text_primary)
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    if (uiState.isTersimpanLuring) {
+                                                        R.string.detail_modul_offline_ready_desc
+                                                    } else {
+                                                        R.string.detail_modul_online_desc
+                                                    }
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colorResource(R.color.questify_text_secondary)
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xs)))
+
+                                    val localFile = uiState.localFile
+                                    if (localFile != null) {
+                                        Button(
+                                            onClick = {
+                                                val error = bukaFilePdf(context, localFile)
+                                                if (error != null) {
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(error)
+                                                    }
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = colorResource(R.color.questify_primary),
+                                                contentColor = colorResource(R.color.questify_text_primary)
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(dimensionResource(R.dimen.button_height))
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.detail_modul_btn_open_pdf),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+
+                                        OutlinedButton(
+                                            onClick = viewModel::bukaPreviewModul,
+                                            enabled = !uiState.isLoadingPreview,
+                                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                            border = BorderStroke(
+                                                dimensionResource(R.dimen.stroke_thin),
+                                                colorResource(R.color.questify_glass_border)
+                                            ),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = colorResource(R.color.questify_text_primary),
+                                                disabledContentColor = colorResource(R.color.questify_text_muted)
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(dimensionResource(R.dimen.button_height))
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Visibility,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
+                                            )
+                                            Spacer(
+                                                modifier = Modifier.width(
+                                                    dimensionResource(R.dimen.spacing_sm)
+                                                )
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.detail_modul_btn_preview_in_app
+                                                )
+                                            )
+                                        }
+
+                                        OutlinedButton(
+                                            onClick = viewModel::hapusFileLokal,
+                                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                            border = BorderStroke(
+                                                dimensionResource(R.dimen.stroke_thin),
+                                                colorResource(R.color.questify_error_border)
+                                            ),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = colorResource(R.color.questify_error_text)
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(dimensionResource(R.dimen.button_height))
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.detail_modul_btn_delete_offline
+                                                )
+                                            )
+                                        }
+                                    } else {
+                                        OutlinedButton(
+                                            onClick = viewModel::bukaPreviewModul,
+                                            enabled = !uiState.isLoadingPreview && !uiState.isDownloading,
+                                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                            border = BorderStroke(
+                                                dimensionResource(R.dimen.stroke_thin),
+                                                colorResource(R.color.questify_glass_border)
+                                            ),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = colorResource(R.color.questify_text_primary),
+                                                disabledContentColor = colorResource(R.color.questify_text_muted)
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(dimensionResource(R.dimen.button_height))
+                                        ) {
+                                            if (uiState.isLoadingPreview) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(
+                                                        dimensionResource(R.dimen.progress_inline_size)
+                                                    ),
+                                                    strokeWidth = dimensionResource(
+                                                        R.dimen.progress_stroke_width
+                                                    ),
+                                                    color = colorResource(R.color.questify_info_text)
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(
+                                                        dimensionResource(R.dimen.spacing_sm)
+                                                    )
+                                                )
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.detail_modul_btn_loading_preview
+                                                    )
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Visibility,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(
+                                                        dimensionResource(R.dimen.icon_sm)
+                                                    )
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(
+                                                        dimensionResource(R.dimen.spacing_sm)
+                                                    )
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.detail_modul_btn_preview)
+                                                )
+                                            }
+                                        }
+
+                                        Button(
+                                            onClick = viewModel::unduhModul,
+                                            enabled = !uiState.isDownloading,
+                                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = colorResource(R.color.questify_primary),
+                                                contentColor = colorResource(R.color.questify_text_primary),
+                                                disabledContainerColor = colorResource(
+                                                    R.color.questify_primary_disabled
+                                                ),
+                                                disabledContentColor = colorResource(
+                                                    R.color.questify_text_secondary
+                                                )
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(dimensionResource(R.dimen.button_height))
+                                        ) {
+                                            if (uiState.isDownloading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(
+                                                        dimensionResource(R.dimen.progress_inline_size)
+                                                    ),
+                                                    strokeWidth = dimensionResource(
+                                                        R.dimen.progress_stroke_width
+                                                    ),
+                                                    color = colorResource(R.color.questify_text_primary)
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(
+                                                        dimensionResource(R.dimen.spacing_sm)
+                                                    )
+                                                )
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.detail_modul_btn_downloading
+                                                    ),
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Download,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(
+                                                        dimensionResource(R.dimen.icon_sm)
+                                                    )
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(
+                                                        dimensionResource(R.dimen.spacing_sm)
+                                                    )
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.detail_modul_btn_download),
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (onNavigateToChallenge != null) {
+                                OutlinedButton(
+                                    onClick = { onNavigateToChallenge(modul.idModul) },
+                                    shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                                    border = BorderStroke(
+                                        dimensionResource(R.dimen.stroke_thin),
+                                        colorResource(R.color.questify_info_border)
+                                    ),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = colorResource(R.color.questify_info_text)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(dimensionResource(R.dimen.button_height))
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.detail_modul_btn_view_challenges,
+                                            modul.jumlahChallenge
+                                        ),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (uiState.tampilkanDialogHapus && modulAktif != null) {
+            AlertDialog(
+                onDismissRequest = { if (!uiState.isDeleting) viewModel.batalHapus() },
+                containerColor = colorResource(R.color.questify_dialog_surface),
+                titleContentColor = colorResource(R.color.questify_text_primary),
+                textContentColor = colorResource(R.color.questify_text_secondary),
+                title = {
+                    Text(
+                        text = stringResource(R.string.modul_delete_title),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(
+                            R.string.modul_delete_message,
+                            modulAktif.judulModul
                         )
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { viewModel.eksekusiHapus(nidnDosenAktif) },
+                        enabled = !uiState.isDeleting,
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorResource(R.color.questify_error_border),
+                            contentColor = colorResource(R.color.questify_text_primary)
+                        )
+                    ) {
+                        if (uiState.isDeleting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(dimensionResource(R.dimen.progress_inline_size)),
+                                strokeWidth = dimensionResource(R.dimen.progress_stroke_width),
+                                color = colorResource(R.color.questify_text_primary)
+                            )
+                            Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_xs)))
+                            Text(text = stringResource(R.string.modul_deleting))
+                        } else {
+                            Text(text = stringResource(R.string.common_delete))
+                        }
                     }
                 },
-                actions = {
-                    if (modulAktif != null) {
-                        IconButton(onClick = { viewModel.muatDetail(isRefresh = true) }) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Muat ulang"
-                            )
-                        }
-                    }
-                    if (isPemilik && modulAktif != null) {
-                        IconButton(onClick = { onNavigateToEdit(modulAktif.idModul) }) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "Edit modul"
-                            )
-                        }
-                        IconButton(onClick = { viewModel.konfirmasiHapus(nidnDosenAktif) }) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Hapus modul",
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
+                dismissButton = {
+                    TextButton(
+                        onClick = viewModel::batalHapus,
+                        enabled = !uiState.isDeleting
+                    ) {
+                        Text(
+                            text = stringResource(R.string.common_cancel),
+                            color = colorResource(R.color.questify_text_secondary)
+                        )
                     }
                 }
             )
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            if (uiState.isRefreshing) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+
+        val activePreviewFile = uiState.activePreviewFile
+        if (uiState.tampilkanDialogPreview && modulAktif != null && activePreviewFile != null) {
+            DialogPratinjauPdf(
+                judulModul = modulAktif.judulModul,
+                namaFile = modulAktif.namaFile,
+                file = activePreviewFile,
+                isTersimpanLuring = uiState.isTersimpanLuring,
+                isDownloading = uiState.isDownloading,
+                onUnduhModul = viewModel::unduhModul,
+                onDismiss = viewModel::tutupPreviewModul
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailModulTopBar(
+    canRefresh: Boolean,
+    isRefreshing: Boolean,
+    showOwnerActions: Boolean,
+    onNavigateBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = dimensionResource(R.dimen.spacing_sm),
+                vertical = dimensionResource(R.dimen.spacing_sm)
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onNavigateBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.common_back),
+                tint = colorResource(R.color.questify_text_primary)
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.title_detail_modul),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorResource(R.color.questify_text_primary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(R.string.detail_modul_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = colorResource(R.color.questify_text_secondary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (canRefresh) {
+            IconButton(onClick = onRefresh, enabled = !isRefreshing) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.common_refresh),
+                    tint = colorResource(R.color.questify_text_primary)
+                )
             }
-
-            when (val status = uiState.status) {
-                is StatusDetailModul.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-
-                is StatusDetailModul.Error -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = status.pesan,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(onClick = { viewModel.muatDetail() }) {
-                                Text("Coba Lagi")
-                            }
-                        }
-                    }
-                }
-
-                is StatusDetailModul.Success -> {
-                    val modul = status.modul
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = modul.judulModul,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = MaterialTheme.shapes.small
-                                ) {
-                                    Text(
-                                        text = "${modul.jumlahChallenge} Challenge",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
-                                if (uiState.isTersimpanLuring) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        shape = MaterialTheme.shapes.small
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.CheckCircle,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp),
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = "Tersimpan Luring",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Text(
-                                text = "Pengampu: ${modul.namaDosen ?: "-"} (NIDN: ${modul.nidn})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        HorizontalDivider()
-
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = "Deskripsi",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = modul.deskripsi,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = modul.namaFile,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        Text(
-                                            text = if (uiState.isTersimpanLuring) {
-                                                "Siap dibaca tanpa koneksi internet."
-                                            } else {
-                                                "Unduh PDF untuk membaca secara luring."
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-
-                                val localFile = uiState.localFile
-                                if (localFile != null) {
-                                    Button(
-                                        onClick = {
-                                            val error = bukaFilePdf(context, localFile)
-                                            if (error != null) {
-                                                scope.launch {
-                                                    snackbarHostState.showSnackbar(error)
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Buka PDF")
-                                    }
-                                    OutlinedButton(
-                                        onClick = viewModel::bukaPreviewModul,
-                                        enabled = !uiState.isLoadingPreview,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Visibility,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Pratinjau di Aplikasi")
-                                    }
-                                    OutlinedButton(
-                                        onClick = viewModel::hapusFileLokal,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Hapus Salinan Luring")
-                                    }
-                                } else {
-                                    OutlinedButton(
-                                        onClick = viewModel::bukaPreviewModul,
-                                        enabled = !uiState.isLoadingPreview && !uiState.isDownloading,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        if (uiState.isLoadingPreview) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(18.dp),
-                                                strokeWidth = 2.dp
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Memuat pratinjau...")
-                                        } else {
-                                            Icon(
-                                                imageVector = Icons.Default.Visibility,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Pratinjau PDF")
-                                        }
-                                    }
-                                    Button(
-                                        onClick = viewModel::unduhModul,
-                                        enabled = !uiState.isDownloading,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        if (uiState.isDownloading) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(18.dp),
-                                                strokeWidth = 2.dp,
-                                                color = MaterialTheme.colorScheme.onPrimary
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Mengunduh PDF...")
-                                        } else {
-                                            Icon(
-                                                imageVector = Icons.Default.Download,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Unduh PDF")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (onNavigateToChallenge != null) {
-                            OutlinedButton(
-                                onClick = { onNavigateToChallenge(modul.idModul) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Lihat Challenge Terkait (${modul.jumlahChallenge})")
-                            }
-                        }
-                    }
-                }
+        }
+        if (showOwnerActions) {
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.modul_cd_edit),
+                    tint = colorResource(R.color.questify_info_text)
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = stringResource(R.string.modul_cd_delete),
+                    tint = colorResource(R.color.questify_error_text)
+                )
             }
         }
     }
@@ -528,21 +888,28 @@ private fun DialogPratinjauPdf(
     onUnduhModul: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var totalHalaman by remember { mutableIntStateOf(0) }
-    var currentPageIndex by remember { mutableIntStateOf(0) }
-    var pageBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-    var isRenderingPage by remember { mutableStateOf(true) }
-    var errorPesan by remember { mutableStateOf<String?>(null) }
+    val fileKey = Triple(file.absolutePath, file.length(), file.lastModified())
 
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var totalHalaman by remember(fileKey) { mutableIntStateOf(0) }
+    var currentPageIndex by remember(fileKey) { mutableIntStateOf(0) }
+    var pageBitmap by remember(fileKey) { mutableStateOf<ImageBitmap?>(null) }
+    var isRenderingPage by remember(fileKey) { mutableStateOf(true) }
+    var errorPesan by remember(fileKey) { mutableStateOf<String?>(null) }
+
+    var scale by remember(fileKey) { mutableFloatStateOf(1f) }
+    var offset by remember(fileKey) { mutableStateOf(Offset.Zero) }
+
+    val errEmpty = stringResource(R.string.detail_modul_preview_error_empty)
+    val errNoPages = stringResource(R.string.detail_modul_preview_error_no_pages)
+    val errPassword = stringResource(R.string.detail_modul_preview_error_password)
+    val errRender = stringResource(R.string.detail_modul_preview_error_render)
 
     LaunchedEffect(currentPageIndex) {
         scale = 1f
         offset = Offset.Zero
     }
 
-    LaunchedEffect(file.absolutePath, file.length(), file.lastModified()) {
+    LaunchedEffect(fileKey) {
         errorPesan = null
         isRenderingPage = true
 
@@ -551,14 +918,14 @@ private fun DialogPratinjauPdf(
         try {
             withContext(Dispatchers.IO) {
                 if (!file.exists() || file.length() <= 0L) {
-                    throw IOException("Berkas PDF pratinjau tidak ditemukan atau kosong.")
+                    throw IOException(errEmpty)
                 }
                 val openedPfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 pfd = openedPfd
                 val openedRenderer = PdfRenderer(openedPfd)
                 renderer = openedRenderer
                 if (openedRenderer.pageCount <= 0) {
-                    throw IOException("Dokumen PDF tidak memiliki halaman.")
+                    throw IOException(errNoPages)
                 }
                 withContext(Dispatchers.Main) {
                     totalHalaman = openedRenderer.pageCount
@@ -574,11 +941,11 @@ private fun DialogPratinjauPdf(
                         withContext(Dispatchers.Main) { isRenderingPage = true }
                         val page = openedRenderer.openPage(safeIndex)
                         val rendered = try {
-                            val maxWidth = 1440
-                            val maxHeight = 2560
-                            val scaleByWidth = maxWidth.toFloat() / page.width.coerceAtLeast(1)
-                            val scaleByHeight = maxHeight.toFloat() / page.height.coerceAtLeast(1)
-                            val renderScale = minOf(scaleByWidth, scaleByHeight, 3f)
+                            val scaleByWidth =
+                                MAX_PREVIEW_RENDER_WIDTH_PX.toFloat() / page.width.coerceAtLeast(1)
+                            val scaleByHeight =
+                                MAX_PREVIEW_RENDER_HEIGHT_PX.toFloat() / page.height.coerceAtLeast(1)
+                            val renderScale = minOf(scaleByWidth, scaleByHeight, MAX_PREVIEW_ZOOM)
                             val targetW = (page.width * renderScale).roundToInt().coerceAtLeast(1)
                             val targetH = (page.height * renderScale).roundToInt().coerceAtLeast(1)
                             Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888).also { bmp ->
@@ -602,10 +969,10 @@ private fun DialogPratinjauPdf(
         } catch (e: CancellationException) {
             throw e
         } catch (_: SecurityException) {
-            errorPesan = "Dokumen PDF dilindungi kata sandi dan tidak dapat dipratinjau."
+            errorPesan = errPassword
             isRenderingPage = false
         } catch (e: Exception) {
-            errorPesan = e.message ?: "Gagal merender pratinjau dokumen PDF."
+            errorPesan = e.message ?: errRender
             isRenderingPage = false
         } finally {
             withContext(NonCancellable + Dispatchers.IO) {
@@ -622,17 +989,25 @@ private fun DialogPratinjauPdf(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+                .padding(dimensionResource(R.dimen.spacing_sm)),
+            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_lg)),
+            color = colorResource(R.color.questify_dialog_surface),
+            border = BorderStroke(
+                dimensionResource(R.dimen.stroke_thin),
+                colorResource(R.color.questify_glass_border)
+            )
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Header
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                        .padding(
+                            start = dimensionResource(R.dimen.spacing_md),
+                            end = dimensionResource(R.dimen.spacing_sm),
+                            top = dimensionResource(R.dimen.spacing_sm),
+                            bottom = dimensionResource(R.dimen.spacing_sm)
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -640,33 +1015,35 @@ private fun DialogPratinjauPdf(
                             text = judulModul,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            color = colorResource(R.color.questify_text_primary),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = namaFile,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colorResource(R.color.questify_text_secondary),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Tutup pratinjau"
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.detail_modul_cd_close_preview),
+                            tint = colorResource(R.color.questify_text_primary)
                         )
                     }
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = colorResource(R.color.questify_glass_border))
 
                 // Area render halaman PDF (mendukung pinch-to-zoom & ketuk 2x)
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(colorResource(R.color.questify_bg_top))
                         .clipToBounds()
                 ) {
                     val containerMaxWidth = constraints.maxWidth.toFloat()
@@ -682,14 +1059,14 @@ private fun DialogPratinjauPdf(
                                             scale = 1f
                                             offset = Offset.Zero
                                         } else {
-                                            scale = 2f
+                                            scale = DOUBLE_TAP_PREVIEW_ZOOM
                                         }
                                     }
                                 )
                             }
                             .pointerInput(currentPageIndex, containerMaxWidth, containerMaxHeight) {
                                 detectTransformGestures { _, pan, zoom, _ ->
-                                    val newScale = (scale * zoom).coerceIn(1f, 3f)
+                                    val newScale = (scale * zoom).coerceIn(1f, MAX_PREVIEW_ZOOM)
                                     if (newScale > 1f) {
                                         val maxX = (containerMaxWidth * (newScale - 1f)) / 2f
                                         val maxY = (containerMaxHeight * (newScale - 1f)) / 2f
@@ -712,20 +1089,24 @@ private fun DialogPratinjauPdf(
                                 Text(
                                     text = errorPesan.orEmpty(),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error,
+                                    color = colorResource(R.color.questify_error_text),
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(24.dp)
+                                    modifier = Modifier.padding(dimensionResource(R.dimen.spacing_lg))
                                 )
                             }
 
                             bitmap != null -> {
                                 Image(
                                     bitmap = bitmap,
-                                    contentDescription = "Halaman ${currentPageIndex + 1} dari $totalHalaman",
+                                    contentDescription = stringResource(
+                                        R.string.detail_modul_preview_page_cd,
+                                        currentPageIndex + 1,
+                                        totalHalaman
+                                    ),
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .padding(8.dp)
+                                        .padding(dimensionResource(R.dimen.spacing_sm))
                                         .graphicsLayer(
                                             scaleX = scale,
                                             scaleY = scale,
@@ -734,20 +1115,28 @@ private fun DialogPratinjauPdf(
                                         )
                                 )
                                 if (isRenderingPage) {
-                                    CircularProgressIndicator()
+                                    CircularProgressIndicator(
+                                        color = colorResource(R.color.questify_primary)
+                                    )
                                 }
                             }
 
                             else -> {
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        dimensionResource(R.dimen.spacing_sm)
+                                    )
                                 ) {
-                                    CircularProgressIndicator()
+                                    CircularProgressIndicator(
+                                        color = colorResource(R.color.questify_primary)
+                                    )
                                     Text(
-                                        text = "Menyiapkan pratinjau...",
+                                        text = stringResource(
+                                            R.string.detail_modul_preview_preparing
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = colorResource(R.color.questify_text_secondary)
                                     )
                                 }
                             }
@@ -755,16 +1144,22 @@ private fun DialogPratinjauPdf(
                     }
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = colorResource(R.color.questify_glass_border))
 
                 // Footer navigasi halaman + tombol unduh luring
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(
+                            horizontal = dimensionResource(R.dimen.spacing_md),
+                            vertical = dimensionResource(R.dimen.spacing_sm)
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_sm))
                 ) {
                     if (totalHalaman > 0) {
+                        val canPrev = currentPageIndex > 0 && !isRenderingPage
+                        val canNext = currentPageIndex < totalHalaman - 1 && !isRenderingPage
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -772,24 +1167,35 @@ private fun DialogPratinjauPdf(
                         ) {
                             IconButton(
                                 onClick = { if (currentPageIndex > 0) currentPageIndex-- },
-                                enabled = currentPageIndex > 0 && !isRenderingPage
+                                enabled = canPrev
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Halaman sebelumnya"
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = stringResource(
+                                        R.string.detail_modul_cd_prev_page
+                                    ),
+                                    tint = colorResource(
+                                        if (canPrev) R.color.questify_text_primary
+                                        else R.color.questify_text_muted
+                                    )
                                 )
                             }
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "Halaman ${currentPageIndex + 1} / $totalHalaman",
+                                    text = stringResource(
+                                        R.string.detail_modul_preview_page_counter,
+                                        currentPageIndex + 1,
+                                        totalHalaman
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorResource(R.color.questify_text_primary)
                                 )
                                 Text(
-                                    text = "Cubit atau ketuk 2x untuk zoom",
+                                    text = stringResource(R.string.detail_modul_preview_zoom_hint),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = colorResource(R.color.questify_text_muted)
                                 )
                             }
 
@@ -797,11 +1203,17 @@ private fun DialogPratinjauPdf(
                                 onClick = {
                                     if (currentPageIndex < totalHalaman - 1) currentPageIndex++
                                 },
-                                enabled = currentPageIndex < totalHalaman - 1 && !isRenderingPage
+                                enabled = canNext
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Halaman berikutnya"
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = stringResource(
+                                        R.string.detail_modul_cd_next_page
+                                    ),
+                                    tint = colorResource(
+                                        if (canNext) R.color.questify_text_primary
+                                        else R.color.questify_text_muted
+                                    )
                                 )
                             }
                         }
@@ -810,27 +1222,32 @@ private fun DialogPratinjauPdf(
                     if (isTersimpanLuring) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = MaterialTheme.shapes.small
+                            color = colorResource(R.color.questify_success_bg),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            border = BorderStroke(
+                                dimensionResource(R.dimen.stroke_thin),
+                                colorResource(R.color.questify_success_border)
+                            )
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 10.dp),
+                                    .padding(vertical = dimensionResource(R.dimen.spacing_sm)),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.CheckCircle,
+                                    imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm)),
+                                    tint = colorResource(R.color.questify_success_text)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_sm)))
                                 Text(
-                                    text = "Tersimpan Luring",
+                                    text = stringResource(R.string.modul_badge_offline_long),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorResource(R.color.questify_success_text)
                                 )
                             }
                         }
@@ -838,24 +1255,43 @@ private fun DialogPratinjauPdf(
                         Button(
                             onClick = onUnduhModul,
                             enabled = !isDownloading,
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_md)),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colorResource(R.color.questify_primary),
+                                contentColor = colorResource(R.color.questify_text_primary),
+                                disabledContainerColor = colorResource(
+                                    R.color.questify_primary_disabled
+                                ),
+                                disabledContentColor = colorResource(R.color.questify_text_secondary)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(dimensionResource(R.dimen.button_height))
                         ) {
                             if (isDownloading) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    modifier = Modifier.size(
+                                        dimensionResource(R.dimen.progress_inline_size)
+                                    ),
+                                    strokeWidth = dimensionResource(R.dimen.progress_stroke_width),
+                                    color = colorResource(R.color.questify_text_primary)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Mengunduh PDF...")
+                                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_sm)))
+                                Text(
+                                    text = stringResource(R.string.detail_modul_btn_downloading),
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Download,
+                                    imageVector = Icons.Rounded.Download,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(dimensionResource(R.dimen.icon_sm))
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Unduh untuk Luring")
+                                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_sm)))
+                                Text(
+                                    text = stringResource(R.string.detail_modul_btn_download_offline),
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
                     }
